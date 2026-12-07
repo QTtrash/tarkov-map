@@ -895,6 +895,17 @@ footer {
 footer a {
   text-underline-offset: 4px;
 }
+footer .footer-credit {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--muted);
+}
+footer .footer-credit a {
+  color: var(--bone);
+}
+footer .footer-credit a:hover {
+  color: var(--signal);
+}
 
 @media (max-width: 980px) {
   .site-header {
