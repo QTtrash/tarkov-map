@@ -44,16 +44,19 @@ game files. No official approval or anti-cheat guarantee is implied.
 
 ## Install and verify
 
-Download the Windows installer and SHA-256 file from the immutable
-[v1.4.1 release](https://github.com/QTtrash/tarkov-map/releases/tag/v1.4.1).
+Download the Windows installer and SHA-256 file from the
+[latest published release](https://github.com/QTtrash/tarkov-map/releases/latest).
 Installers are unsigned initially, so Windows may display an unknown-publisher
 warning. Do not download installers from repository commits or third-party mirrors.
 
-Verify the checksum in PowerShell from the directory containing both downloads:
+Verify the checksum in PowerShell from the directory containing both downloads.
+Enter the version shown on the release page when prompted.
 
 ```powershell
-$expected = (Get-Content .\Raid-Signal-Setup-1.4.1.exe.sha256).Split()[0]
-$actual = (Get-FileHash .\Raid-Signal-Setup-1.4.1.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+$version = Read-Host "Release version (for example, 1.5.0)"
+$installer = "Raid-Signal-Setup-$version.exe"
+$expected = (Get-Content -LiteralPath "$installer.sha256").Split()[0]
+$actual = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($actual -ne $expected) { throw "Raid Signal checksum mismatch" }
 ```
 

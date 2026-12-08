@@ -6,6 +6,22 @@ All notable changes to Raid Signal are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-08
+
+### Added
+
+- Track objectives across ten offline story chapters in Quest Navigator. Progress
+  stays on the device and is scoped to the selected game mode and quest profile.
+- Look up item prices in the desktop app and interactive overlay, including
+  from quest requirements and rewards. Searches use a local copy of the selected
+  mode's public Tarkov.dev catalog, with cached prices available offline.
+
+### Fixed
+
+- Recognize quest starts, failures, and completions when a notification carries
+  the quest ID in its template. Empty imports offer manual selection and a rescan.
+  Profile attribution and deduplication are preserved.
+
 ## [1.4.1] - 2026-09-24
 
 ### Added
@@ -165,7 +181,8 @@ All notable changes to Raid Signal are recorded here. The format follows
   selection.
 - End-to-end encrypted Internet and LAN squad sharing with a phone companion.
 
-[Unreleased]: https://github.com/QTtrash/tarkov-map/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/QTtrash/tarkov-map/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/QTtrash/tarkov-map/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/QTtrash/tarkov-map/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/QTtrash/tarkov-map/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/QTtrash/tarkov-map/compare/v1.3.0...v1.3.1
