@@ -9,6 +9,11 @@
 - LAN sharing is intended only for a trusted local network; payload encryption
   does not authenticate the HTTP page transport.
 
+Item lookup contacts json.tarkov.dev using fixed public catalog paths and a known
+game mode. Requests omit credentials and referrers. Response bodies are bounded,
+validated, and reduced to display fields before caching. Story progress and item
+searches stay local. Story writes require an exact bundled step and valid owner.
+
 ## Required properties
 
 - AES-256-GCM keys are generated with a cryptographically secure RNG.

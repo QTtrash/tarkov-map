@@ -27,4 +27,8 @@ are separate from both the Apache-2.0 code and CC BY-NC-SA map artwork. Wiki tex
 and HTML are not redistributed.
 See the 2026-09-24 entry in `ASSET_LICENSES.md` for source and checksum details.
 
+Story checklists include chapter and objective data from szepiz/tarkov-quest-data,
+tarkov-data-overlay and Escape from Tarkov Wiki contributors. Quest item references
+credit Tarkov.dev. See the 2026-12-08 asset ledger entry for modifications, sources and terms.
+
 IBM Plex Sans Condensed and IBM Plex Mono are distributed under the SIL Open Font License 1.1. The font package licenses are included with their respective `@fontsource` dependencies.

@@ -20,6 +20,7 @@ export function questDiagnosticSummary(preview: QuestSyncPreview) {
     `notification-files: ${preview.notificationFilesScanned}`,
     `output-files: ${preview.outputFilesScanned}`,
     `chat-message-markers: ${preview.chatMessageMarkers}`,
+    `other-chat-messages: ${preview.otherChatMessages ?? 0}`,
     `lifecycle-hints: ${preview.lifecycleHints}`,
     `recognized-events: ${preview.eventCount}`,
     `anonymized-profiles: ${preview.profiles.length}`,

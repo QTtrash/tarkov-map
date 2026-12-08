@@ -377,6 +377,7 @@ export interface QuestSyncPreview {
   notificationFilesScanned: number;
   outputFilesScanned: number;
   chatMessageMarkers: number;
+  otherChatMessages?: number;
   lifecycleHints: number;
   formatStatus: "recognized" | "no-recognized-events";
   malformedRecords: number;

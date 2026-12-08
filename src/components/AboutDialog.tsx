@@ -22,6 +22,10 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
         Map metadata, coordinates, extracts, and points of interest are based on the MIT-licensed Tarkov.dev project.
         Community map artwork is provided under CC BY-NC-SA 4.0. Raid Signal is free and noncommercial.
       </p>
+      <p>
+        Story checklists credit tarkov-data-overlay, szepiz/tarkov-quest-data and Escape from Tarkov Wiki contributors.
+        Item prices and quest item references come from Tarkov.dev.
+      </p>
       <div className="license-links">
         <a href="https://github.com/QTtrash/tarkov-map" target="_blank" rel="noreferrer">
           RAID SIGNAL SOURCE

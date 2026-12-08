@@ -1,3 +1,7 @@
+Story chapter text and item references have separate provenance and attribution in
+ASSET_LICENSES.md. Credit szepiz/tarkov-quest-data, tarkov-data-overlay, Escape from
+Tarkov Wiki contributors and Tarkov.dev. The following license covers map artwork.
+
 Attribution-NonCommercial-ShareAlike 4.0 International
 
 =======================================================================

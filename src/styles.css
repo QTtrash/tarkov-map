@@ -2112,6 +2112,137 @@ a:focus-visible {
 .compact-check input {
   accent-color: var(--pmc);
 }
+.quest-tabs {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin: 8px 16px 0;
+}
+.story-steps {
+  padding: 4px 14px 12px;
+}
+.story-steps label {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 5px 0;
+  cursor: pointer;
+}
+.story-steps input {
+  accent-color: var(--pmc);
+}
+.story-steps em,
+.market-source,
+.market-quote small {
+  color: var(--muted);
+}
+.story-complete {
+  border-top: 1px solid var(--rule);
+  margin-top: 8px;
+}
+.story-steps h4 {
+  margin: 12px 0 4px;
+  color: var(--pmc);
+}
+.price-link {
+  background: transparent;
+  border: 0;
+  color: var(--pmc);
+  text-decoration: underline;
+  padding: 2px 4px;
+}
+.market-dialog {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.market-dialog > header {
+  flex-shrink: 0;
+}
+.market-body {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px;
+}
+.market-search {
+  display: flex;
+  gap: 6px;
+}
+.market-search input {
+  min-width: 0;
+  flex: 1;
+}
+.market-search input,
+.market-search select {
+  background: var(--raised);
+  color: var(--bone);
+  border: 1px solid var(--rule);
+  padding: 8px;
+}
+.market-source {
+  font-size: 12px;
+}
+.market-results {
+  display: grid;
+}
+.market-results button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px;
+  color: var(--bone);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  text-align: left;
+}
+.market-results button:hover,
+.market-results button[aria-pressed="true"] {
+  background: var(--raised);
+}
+.market-results b {
+  white-space: nowrap;
+  color: var(--muted);
+}
+.market-quote {
+  border: 1px solid var(--rule);
+  padding: 10px;
+  margin: 10px 0;
+}
+.market-quote h3 {
+  font: inherit;
+  color: var(--bone);
+}
+.market-quote dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+}
+.market-quote dd {
+  margin: 0;
+  text-align: right;
+}
+.overlay-shell .market-dialog {
+  max-height: calc(100dvh - 16px);
+}
+.overlay-shell .market-dialog > header {
+  height: 40px;
+}
+.overlay-shell .dialog-backdrop:has(.market-dialog) {
+  padding: 8px;
+}
+.quest-review-dialog footer {
+  flex-wrap: wrap;
+}
+.quest-review-dialog footer button {
+  background: var(--raised);
+  color: var(--bone);
+  border: 1px solid var(--rule);
+  padding: 6px 9px;
+}
+.quest-review-dialog footer .primary {
+  color: var(--pmc);
+}
 .quest-list {
   min-height: 0;
   flex: 1;

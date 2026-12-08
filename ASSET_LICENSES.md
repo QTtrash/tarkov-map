@@ -70,6 +70,22 @@ These images are excluded from the project's Apache-2.0 code license and the
 map artwork's CC BY-NC-SA license. Preserve their provenance and source credit;
 this permission confirmation does not grant downstream parties new rights.
 
+### Story checklists and quest item references (2026-12-08)
+
+The ordered chapter and objective text in `quests/story.json` comes from
+[szepiz/tarkov-quest-data at 26e334a](https://github.com/szepiz/tarkov-quest-data/blob/26e334a29f68743eedce4bd175a6e608354afb59/mapdata/story.json).
+Credit tarkov-data-overlay contributors for the chapter catalog and Escape from Tarkov Wiki contributors
+for Wiki-derived steps and branch headings. The snapshot keeps stable IDs, ordering, step types and text.
+The upstream licensing ledger excludes the story catalog from its CC0 map license.
+Preserve the overlay attribution and the Wiki contributors' applicable attribution and share-alike terms.
+See the [source ledger](https://github.com/szepiz/tarkov-quest-data/blob/26e334a29f68743eedce4bd175a6e608354afb59/LICENSE.md)
+and [Wiki chapter index](https://escapefromtarkov.fandom.com/wiki/Category:Story_chapters).
+
+The three `quests/item-refs-*.json` files join named requirements and rewards to exact item IDs in existing bundled quests.
+Credit Tarkov.dev contributors. Each file records the source task, item and English translation URLs, under the same data terms
+as the quest snapshots. Live prices are fetched separately on demand.
+`scripts/sync-quest-reference.mjs` generates these four files. Their SHA-256 identities are recorded in the checksum ledger.
+
 ### General redistribution requirements
 
 - Do not assume Apache-2.0 applies to anything under `public/maps/`.

@@ -6,13 +6,17 @@ import { isTauriRuntime } from "../locator";
 import type { QuestGameMode, QuestObjectivePoi } from "../types";
 import { Dialog } from "./Dialog";
 import { QuestImage } from "./QuestImage";
+import { QuestItemDetail, useQuestItemRefs } from "./QuestItemLinks";
+import type { ItemLookup } from "./ItemPrices";
 import { QuestLocationPreview } from "./QuestLocationPreview";
 
 export function QuestDetails({
   poi,
   mode,
   onClose,
+  onItemPrice,
 }: {
+  onItemPrice?: (lookup: ItemLookup) => void;
   poi: QuestObjectivePoi;
   mode: QuestGameMode;
   onClose: () => void;
@@ -22,6 +26,7 @@ export function QuestDetails({
   const [wikiUrl, setWikiUrl] = useState<string | null>(null);
   const [linkError, setLinkError] = useState(false);
   const [retry, setRetry] = useState(0);
+  const refs = useQuestItemRefs(mode, !!onItemPrice);
   useEffect(() => {
     let disposed = false;
     setDetails(null);
@@ -79,7 +84,14 @@ export function QuestDetails({
           {details && details.objective.details.length > 0 && (
             <ul>
               {details.objective.details.map((detail, index) => (
-                <li key={index}>{detail}</li>
+                <li key={index}>
+                  <QuestItemDetail
+                    detail={detail}
+                    items={refs?.[poi.taskId]?.objectives[poi.objectiveId]}
+                    mode={mode}
+                    onItemPrice={onItemPrice}
+                  />
+                </li>
               ))}
             </ul>
           )}

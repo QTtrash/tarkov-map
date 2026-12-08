@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { questImagesSchema } from "../src/quest-images.ts";
 import { validatedWikiUrl } from "../src/quest-links.ts";
+import { questItemRefsSchema, storyCatalogSchema } from "../src/quest-reference.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
 const mapsRoot = path.join(root, "public", "maps");
@@ -29,6 +30,19 @@ for (const mode of ["regular", "pve", "pvp-season"]) {
   const bundle = await readJson(path.join(mapsRoot, "quests", `${mode}.json`));
   if (bundle.schemaVersion !== 2 || bundle.gameMode !== mode || !Array.isArray(bundle.quests)) {
     throw new Error(`Invalid ${mode} quest bundle`);
+  }
+  const refs = questItemRefsSchema.parse(
+    (await readJson(path.join(mapsRoot, "quests", "item-refs-" + mode + ".json"))).quests,
+  );
+  const knownQuests = new Map(bundle.quests.map((q) => [q.id, q]));
+  for (const [id, entry] of Object.entries(refs)) {
+    const quest = knownQuests.get(id);
+    if (
+      !quest ||
+      entry.rewards.some((r) => !quest.rewardSummary.includes(r.name)) ||
+      Object.keys(entry.objectives).some((id) => !quest.objectives.some((o) => o.id === id))
+    )
+      throw new Error("Unmatched quest item reference");
   }
   let possibleLocationCount = 0;
   for (const quest of bundle.quests) {
@@ -86,6 +100,13 @@ for (const mode of ["regular", "pve", "pvp-season"]) {
   }
 }
 
+const story = storyCatalogSchema.parse(await readJson(path.join(mapsRoot, "quests/story.json")));
+if (
+  story.chapters.length !== 10 ||
+  !story.chapters.some((c) => c.id === "tour") ||
+  !story.chapters.some((c) => c.id === "boreas")
+)
+  throw new Error("Incomplete story catalog");
 const poiFiles = Object.keys(checksums).filter((file) => file.startsWith("poi/") && file.endsWith(".json"));
 const questLinks = await readJson(path.join(mapsRoot, "quests/wiki-links.json"));
 if (questLinks.schemaVersion !== 1 || !Array.isArray(questLinks.links) || questLinks.links.length > 3000) {

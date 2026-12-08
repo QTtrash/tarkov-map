@@ -30,6 +30,7 @@ import type {
 } from "../types";
 import { UiIcon } from "./Icons";
 import { MapView } from "./MapView";
+import { ItemPrices, type ItemLookup } from "./ItemPrices";
 
 const noop = () => undefined;
 const idleAsset: MapAssetState = { status: "idle", asset: null, message: null };
@@ -46,6 +47,7 @@ export function OverlayApp() {
   const [raidExtracts, setRaidExtracts] = useState<RaidExtractState | null>(null);
   const [assetState, setAssetState] = useState<MapAssetState>(idleAsset);
   const [retryKey, setRetryKey] = useState(0);
+  const [market, setMarket] = useState<ItemLookup | null>(null);
   const [clickThroughCountdown, setClickThroughCountdown] = useState<number | null>(null);
 
   useEffect(() => {
@@ -198,11 +200,19 @@ export function OverlayApp() {
           >
             <UiIcon name="pin" size={15} />
           </button>
+          <button
+            aria-label="Item prices"
+            title="Item prices"
+            onClick={() => setMarket({ mode: questSnapshot?.gameMode ?? "regular" })}
+          >
+            <UiIcon name="search" size={15} />
+          </button>
           <button onClick={() => void hideOverlay()} aria-label="Hide overlay">
             <UiIcon name="close" size={15} />
           </button>
         </div>
       </header>
+      {market && <ItemPrices initial={market} onClose={() => setMarket(null)} />}
       <section className="overlay-map">
         <MapView
           key={`${definition.id}:${floor}:${retryKey}`}
@@ -216,6 +226,7 @@ export function OverlayApp() {
           selectedPoiId={null}
           focusPoiId={null}
           questMode={questSnapshot?.gameMode ?? "regular"}
+          onItemPrice={setMarket}
           activeExtractIds={active}
           squadPositions={squadPositions}
           onFollowChange={noop}

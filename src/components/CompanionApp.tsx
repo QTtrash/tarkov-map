@@ -495,6 +495,7 @@ export function CompanionApp() {
         {pinMessage && <p role="status">{pinMessage}</p>}
       </footer>
       <QuestPanel
+        companion
         open={questsOpen}
         mapId={definition.id}
         onClose={() => setQuestsOpen(false)}

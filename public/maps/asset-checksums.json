@@ -282,5 +282,9 @@
   "quests/images/6834254f2f0e2a7eb90b62ef.webp": "bb06a17d51893fa0073267040c81593a6fa1c834c78dcadb64947ec1b075b704",
   "quests/images/6834233fecd5cf3a440d855b.webp": "9a2f78e9776a2dc636c96faf7f1c6326d34760d13290434d37e73be0bf900932",
   "quests/images/683427418f5b18d29a05d9e3.webp": "fd36b546a978c0164fdf7219b5b93726e409845d7b3aa5a11c275e1d150004eb",
-  "quests/images.json": "6b04da96d33f3ae6b80f161496feb5eca831bf8556c4787b465c877457c583b0"
+  "quests/images.json": "6b04da96d33f3ae6b80f161496feb5eca831bf8556c4787b465c877457c583b0",
+  "quests/story.json": "87ff5dd35f5c319c53543a93803219c2388e99b8199ea18620d73040a36d154f",
+  "quests/item-refs-regular.json": "10139dd22349b824733050ede6dcf6e0ebfdcf0099d0ae3e834b8f3863150d0d",
+  "quests/item-refs-pve.json": "0d13e2dd3acd86d3682399a7d0060fcb59146f8f0e8c3f8266436387e6e7fb2b",
+  "quests/item-refs-pvp-season.json": "d6cbdbbc02fddb6ed83744c32e13ce10d15b4dbbcbde789cda8ba1377f554907"
 }

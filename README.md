@@ -31,6 +31,10 @@ game files. No official approval or anti-cheat guarantee is implied.
   PvE, and Seasonal profiles, and manual corrections. Current Tarkov builds may
   not retain a supported quest-event format; Raid Signal never guesses progress
   from ambiguous lifecycle traces or unrelated IDs.
+- Open **Quest Navigator → Story** for offline chapter checklists, including Tour.
+  After an empty import, **Select quests manually** searches trader quests across all maps.
+- Open **Item prices** on desktop or the interactive overlay to search flea and trader prices
+  by game mode. Click a named requirement or reward in the desktop quest navigator for its quote.
 - Three-hour Internet invitations and same-Wi-Fi LAN sessions.
 - AES-256-GCM position updates with a fresh nonce and room-bound authenticated
   data; invitation keys remain in URL fragments and never reach the relay.

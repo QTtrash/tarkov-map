@@ -3,6 +3,7 @@ import { IntelDrawer } from "./components/IntelDrawer";
 import { UiIcon } from "./components/Icons";
 import { MapView } from "./components/MapView";
 import { QuestPanel } from "./components/QuestPanel";
+import { ItemPrices, type ItemLookup } from "./components/ItemPrices";
 import { SharePanel } from "./components/SharePanel";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { AboutDialog } from "./components/AboutDialog";
@@ -116,6 +117,7 @@ export function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [showQuests, setShowQuests] = useState(false);
+  const [market, setMarket] = useState<ItemLookup | null>(null);
   const [showSharing, setShowSharing] = useState(false);
   const [questMode, setQuestMode] = useState<QuestGameMode>("regular");
   const focusHandled = useCallback(() => setFocusPoiId(null), []);
@@ -260,6 +262,7 @@ export function App() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
       if (event.key === "Escape") {
         setShowSettings(false);
         setShowAbout(false);
@@ -728,6 +731,9 @@ export function App() {
           <button className="panel-button secondary" onClick={() => setShowQuests(true)}>
             QUEST NAVIGATOR
           </button>
+          <button className="panel-button secondary" onClick={() => setMarket({ mode: questMode })}>
+            ITEM PRICES
+          </button>
           <button className="panel-button secondary" onClick={() => setShowSharing(true)}>
             PHONE / SQUAD LINK
           </button>
@@ -767,6 +773,7 @@ export function App() {
             focusPoiId={focusPoiId}
             onFocusHandled={focusHandled}
             questMode={questMode}
+            onItemPrice={setMarket}
             activeExtractIds={activeExtractIds}
             onFollowChange={setFollow}
             onSelectPoi={selectPoi}
@@ -838,8 +845,10 @@ export function App() {
         </div>
       </section>
 
+      {market && <ItemPrices initial={market} onClose={() => setMarket(null)} />}
       <QuestPanel
-        open={showQuests}
+        open={showQuests && !market}
+        onItemPrice={setMarket}
         mapId={definition.id}
         onClose={() => setShowQuests(false)}
         onFocusObjective={focusQuestObjective}
