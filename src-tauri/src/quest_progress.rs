@@ -42,6 +42,7 @@ pub(crate) struct QuestSyncPreviewPayload {
     notification_files_scanned: usize,
     output_files_scanned: usize,
     chat_message_markers: usize,
+    other_chat_messages: usize,
     lifecycle_hints: usize,
     format_status: String,
     malformed_records: usize,
@@ -91,6 +92,10 @@ pub(crate) fn initialize(connection: &Connection) -> rusqlite::Result<()> {
          );
          CREATE INDEX IF NOT EXISTS quest_events_profile_mode_time
            ON quest_events(profile_key, game_mode, task_id, occurred_at DESC);
+         CREATE TABLE IF NOT EXISTS story_checks (
+           game_mode TEXT NOT NULL, profile_key TEXT NOT NULL, step TEXT NOT NULL,
+           PRIMARY KEY(game_mode, profile_key, step)
+         );
          CREATE TABLE IF NOT EXISTS quest_sync_state (
            key TEXT PRIMARY KEY,
            value TEXT NOT NULL
@@ -277,6 +282,9 @@ pub(crate) async fn confirm_quest_sync(
     let root = resolve_logs_root(&settings)
         .ok_or_else(|| "A valid Escape from Tarkov Logs folder is required".to_string())?;
     let scan = scan_logs_async(root, false).await?;
+    if scan.events.is_empty() {
+        return Err("The logs changed. Rescan to review the available quest events.".into());
+    }
     let mut connection = state
         .progress
         .lock()
@@ -419,6 +427,16 @@ fn apply_scan(
         .transaction()
         .map_err(|error| error.to_string())?;
     upsert_profiles(&transaction, &scan.profiles)?;
+    for profile in scan.profiles.iter().filter(|profile| profile.is_current) {
+        transaction.execute("UPDATE OR IGNORE story_checks SET profile_key = ?1 WHERE game_mode = ?2 AND profile_key = ''",
+            params![profile.profile_key,profile.game_mode]).map_err(|error| error.to_string())?;
+        transaction
+            .execute(
+                "DELETE FROM story_checks WHERE game_mode = ?1 AND profile_key = ''",
+                [&profile.game_mode],
+            )
+            .map_err(|error| error.to_string())?;
+    }
     if migrate_legacy {
         migrate_legacy_progress(&transaction, &scan.profiles)?;
     }
@@ -657,6 +675,7 @@ fn preview_from_scan(
         notification_files_scanned: scan.notification_files_scanned,
         output_files_scanned: scan.output_files_scanned,
         chat_message_markers: scan.chat_message_markers,
+        other_chat_messages: scan.other_chat_messages,
         lifecycle_hints: scan.lifecycle_hints,
         format_status: if available {
             "recognized"
@@ -685,6 +704,7 @@ fn empty_preview(message: &str, enabled: bool) -> QuestSyncPreviewPayload {
         notification_files_scanned: 0,
         output_files_scanned: 0,
         chat_message_markers: 0,
+        other_chat_messages: 0,
         lifecycle_hints: 0,
         format_status: "no-recognized-events".into(),
         malformed_records: 0,
@@ -716,6 +736,107 @@ fn validate_mode(game_mode: &str) -> Result<(), String> {
     } else {
         Err("Invalid quest game mode".into())
     }
+}
+
+fn story_profile(
+    connection: &Connection,
+    game_mode: &str,
+    profile_key: Option<String>,
+) -> Result<String, String> {
+    validate_mode(game_mode)?;
+    if let Some(key) = profile_key {
+        validate_profile_key(&key)?;
+        if profile_exists(connection, &key, game_mode)? {
+            return Ok(key);
+        }
+        return Err("Quest profile was not found".into());
+    }
+    if current_profile(connection, game_mode)?.is_some() {
+        return Err(
+            "The active quest profile changed. Reopen Story for the current profile.".into(),
+        );
+    }
+    Ok(String::new())
+}
+
+#[tauri::command]
+pub(crate) fn get_story_checks(
+    game_mode: String,
+    profile_key: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<Vec<String>, String> {
+    let connection = state.progress.lock().unwrap_or_else(|p| p.into_inner());
+    let owner = story_profile(&connection, &game_mode, profile_key)?;
+    let mut statement = connection
+        .prepare("SELECT step FROM story_checks WHERE game_mode=?1 AND profile_key=?2")
+        .map_err(|e| e.to_string())?;
+    let rows = statement
+        .query_map(params![game_mode, owner], |row| row.get::<_, String>(0))
+        .map_err(|e| e.to_string())?;
+    rows.filter_map(|row| {
+        row.map(|step| STORY_STEPS.contains(&step).then_some(step))
+            .transpose()
+    })
+    .collect::<Result<Vec<_>, _>>()
+    .map_err(|e| e.to_string())
+}
+
+static STORY_STEPS: std::sync::LazyLock<std::collections::HashSet<String>> =
+    std::sync::LazyLock::new(|| {
+        #[derive(serde::Deserialize)]
+        struct Catalog {
+            chapters: Vec<Chapter>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Chapter {
+            id: String,
+            objectives: Vec<Step>,
+        }
+        #[derive(serde::Deserialize)]
+        struct Step {
+            id: String,
+            #[serde(rename = "type")]
+            kind: String,
+        }
+        let catalog: Catalog =
+            serde_json::from_str(include_str!("../../public/maps/quests/story.json"))
+                .expect("verified bundled story catalog");
+        let mut steps = std::collections::HashSet::new();
+        for chapter in catalog.chapters {
+            steps.insert(format!("{}/complete", chapter.id));
+            for step in chapter
+                .objectives
+                .into_iter()
+                .filter(|s| s.kind != "section")
+            {
+                steps.insert(format!("{}/{}", chapter.id, step.id));
+            }
+        }
+        steps
+    });
+
+#[tauri::command]
+pub(crate) fn set_story_check(
+    game_mode: String,
+    profile_key: Option<String>,
+    step: String,
+    checked: bool,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    if !STORY_STEPS.contains(&step) {
+        return Err("Unknown story objective".into());
+    }
+    let connection = state.progress.lock().unwrap_or_else(|p| p.into_inner());
+    let owner = story_profile(&connection, &game_mode, profile_key)?;
+    let sql = if checked {
+        "INSERT OR IGNORE INTO story_checks(game_mode,profile_key,step) VALUES(?1,?2,?3)"
+    } else {
+        "DELETE FROM story_checks WHERE game_mode=?1 AND profile_key=?2 AND step=?3"
+    };
+    connection
+        .execute(sql, params![game_mode, owner, step])
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 fn validate_status(status: &str) -> Result<(), String> {
@@ -760,6 +881,57 @@ mod tests {
         initialize(&connection).unwrap();
         initialize(&connection).unwrap();
         assert_eq!(state_value(&connection, "enabled").unwrap(), None);
+    }
+
+    #[test]
+    fn first_story_profile_adopts_only_its_modes_unassigned_steps() {
+        let mut connection = Connection::open_in_memory().unwrap();
+        initialize(&connection).unwrap();
+        assert!(STORY_STEPS.contains("tour/complete"));
+        assert!(!STORY_STEPS.contains("tour/invalid"));
+        for mode in ["regular", "pve"] {
+            connection
+                .execute(
+                    "INSERT INTO story_checks VALUES (?1,'','tour/complete')",
+                    [mode],
+                )
+                .unwrap();
+        }
+        let profile = QuestLogProfile {
+            profile_key: "a".repeat(64),
+            game_mode: "pve".into(),
+            last_seen: 1,
+            event_count: 1,
+            started_count: 1,
+            failed_count: 0,
+            completed_count: 0,
+            is_current: true,
+        };
+        for key in ["a", "b", "b"] {
+            let scan = QuestLogScan {
+                profiles: vec![QuestLogProfile {
+                    profile_key: key.repeat(64),
+                    ..profile.clone()
+                }],
+                ..Default::default()
+            };
+            apply_scan(&mut connection, &scan, false).unwrap();
+        }
+        let mut rows = connection
+            .prepare("SELECT game_mode,profile_key FROM story_checks ORDER BY game_mode")
+            .unwrap();
+        let owners = rows
+            .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+            .unwrap()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        assert_eq!(
+            owners,
+            vec![
+                ("pve".into(), "a".repeat(64)),
+                ("regular".into(), String::new())
+            ]
+        );
     }
 
     #[test]

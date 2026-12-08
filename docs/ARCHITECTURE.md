@@ -32,6 +32,12 @@ files. The Cloudflare Worker adapter is not a supported runtime.
    fragment to the HTTP or WebSocket server.
 7. Relays enforce limits and forward ciphertext without parsing application data.
 
+The desktop Story tab reads a bundled chapter catalog. Story checks use a separate
+SQLite table keyed by game mode, profile and step. The first detected current
+profile in each mode adopts its unassigned checks in the import transaction.
+The main window and overlay share mode-specific public price snapshots through
+the WebView origin cache. Each search runs on the validated local snapshot.
+
 ## Ownership boundaries
 
 - `src/sharing/` owns protocol v1, invitation parsing, encryption, and decrypted

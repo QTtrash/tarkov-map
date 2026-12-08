@@ -43,6 +43,7 @@ interface MapViewProps {
   focusPoiId: string | null;
   activeExtractIds?: Set<string>;
   questMode?: QuestGameMode;
+  onItemPrice?: (lookup: import("./ItemPrices").ItemLookup) => void;
   onFocusHandled?: () => void;
   onDeleteWaypoint?: (id: string) => void;
   deletableWaypointIds?: ReadonlySet<string>;
@@ -74,6 +75,7 @@ export function MapView({
   onCreateWaypoint,
   onAssetStateChange,
   questMode = "regular",
+  onItemPrice,
   onFocusHandled,
   onDeleteWaypoint,
   deletableWaypointIds,
@@ -500,6 +502,14 @@ export function MapView({
         <QuestDetails
           poi={questDetail}
           mode={questMode}
+          onItemPrice={
+            onItemPrice
+              ? (lookup) => {
+                  setQuestDetail(null);
+                  onItemPrice(lookup);
+                }
+              : undefined
+          }
           onClose={() => {
             setQuestDetail(null);
             containerRef.current?.focus();

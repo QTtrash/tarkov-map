@@ -31,6 +31,10 @@ game files. No official approval or anti-cheat guarantee is implied.
   PvE, and Seasonal profiles, and manual corrections. Current Tarkov builds may
   not retain a supported quest-event format; Raid Signal never guesses progress
   from ambiguous lifecycle traces or unrelated IDs.
+- Open **Quest Navigator → Story** for offline chapter checklists, including Tour.
+  After an empty import, **Select quests manually** searches trader quests across all maps.
+- Open **Item prices** on desktop or the interactive overlay to search flea and trader prices
+  by game mode. Click a named requirement or reward in the desktop quest navigator for its quote.
 - Three-hour Internet invitations and same-Wi-Fi LAN sessions.
 - AES-256-GCM position updates with a fresh nonce and room-bound authenticated
   data; invitation keys remain in URL fragments and never reach the relay.
@@ -40,16 +44,19 @@ game files. No official approval or anti-cheat guarantee is implied.
 
 ## Install and verify
 
-Download the Windows installer and SHA-256 file from the immutable
-[v1.4.1 release](https://github.com/QTtrash/tarkov-map/releases/tag/v1.4.1).
+Download the Windows installer and SHA-256 file from the
+[latest published release](https://github.com/QTtrash/tarkov-map/releases/latest).
 Installers are unsigned initially, so Windows may display an unknown-publisher
 warning. Do not download installers from repository commits or third-party mirrors.
 
-Verify the checksum in PowerShell from the directory containing both downloads:
+Verify the checksum in PowerShell from the directory containing both downloads.
+Enter the version shown on the release page when prompted.
 
 ```powershell
-$expected = (Get-Content .\Raid-Signal-Setup-1.4.1.exe.sha256).Split()[0]
-$actual = (Get-FileHash .\Raid-Signal-Setup-1.4.1.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+$version = Read-Host "Release version (for example, 1.5.0)"
+$installer = "Raid-Signal-Setup-$version.exe"
+$expected = (Get-Content -LiteralPath "$installer.sha256").Split()[0]
+$actual = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($actual -ne $expected) { throw "Raid Signal checksum mismatch" }
 ```
 

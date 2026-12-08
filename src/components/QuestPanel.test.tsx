@@ -141,16 +141,19 @@ describe("QuestPanel", () => {
     const writeText = vi.fn<(text: string) => Promise<void>>(async () => undefined);
     Object.assign(navigator, { clipboard: { writeText } });
 
-    render(<QuestPanel open={false} mapId="customs" onClose={vi.fn()} onFocusObjective={vi.fn()} />);
+    render(<QuestPanel open mapId="customs" onClose={vi.fn()} onFocusObjective={vi.fn()} />);
 
     expect(await screen.findByRole("heading", { name: "Import detected quest progress?" })).toBeVisible();
     expect(screen.getByText("EXPERIMENTAL LOG COMPATIBILITY")).toBeVisible();
-    expect(screen.getByRole("button", { name: "NO EVENTS TO IMPORT" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "RESCAN LOGS" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "COPY DIAGNOSTICS" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
     const copied = String(writeText.mock.calls[0][0]);
     expect(copied).toContain("sessions-scanned: 4");
     expect(copied).not.toContain("private-name");
+    fireEvent.click(screen.getByRole("button", { name: "SELECT QUESTS MANUALLY" }));
+    expect(screen.getByLabelText("All maps")).toBeChecked();
+    expect(screen.getByPlaceholderText("Search quests, traders, objectives")).toHaveFocus();
   });
 
   it("reports a successful import to the parent and enables markers once", async () => {

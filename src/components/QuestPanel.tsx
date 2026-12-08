@@ -27,9 +27,14 @@ import type {
 import { loadQuestCatalog } from "../quest-catalog";
 import { Dialog } from "./Dialog";
 import { UiIcon } from "./Icons";
+import { StoryChecklist } from "./StoryChecklist";
+import type { ItemLookup } from "./ItemPrices";
+import { QuestItemDetail, useQuestItemRefs } from "./QuestItemLinks";
 
 interface QuestPanelProps {
   open: boolean;
+  companion?: boolean;
+  onItemPrice?: (lookup: ItemLookup) => void;
   mapId: string;
   onClose: () => void;
   onFocusObjective: (mapId: string, poi: QuestObjectivePoi | null) => void;
@@ -70,6 +75,8 @@ export function QuestPanel({
   onEnableQuestMarkersOnce,
   onImportComplete,
   onCatalogModeChange,
+  companion = false,
+  onItemPrice,
 }: QuestPanelProps) {
   const [mode, setMode] = useState<QuestGameMode>("regular");
   useEffect(() => {
@@ -90,7 +97,18 @@ export function QuestPanel({
   const [reviewError, setReviewError] = useState<string | null>(null);
   const [diagnosticCopied, setDiagnosticCopied] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [tab, setTab] = useState<"trader" | "story">("trader");
+  const [storyQuery, setStoryQuery] = useState("");
   const [query, setQuery] = useState("");
+  const [focusSearch, setFocusSearch] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const itemRefs = useQuestItemRefs(mode, open && !!onItemPrice);
+  useEffect(() => {
+    if (focusSearch && open && !reviewOpen) {
+      searchRef.current?.focus();
+      setFocusSearch(false);
+    }
+  }, [focusSearch, open, reviewOpen]);
   const [showAllMaps, setShowAllMaps] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [traderFilter, setTraderFilter] = useState("all");
@@ -242,7 +260,8 @@ export function QuestPanel({
       setSyncEnabled(preview.enabled);
       setReviewOpen(true);
     } catch (reason) {
-      setError(String(reason));
+      if (reviewOpen) setReviewError(String(reason));
+      else setError(String(reason));
     } finally {
       setSyncBusy(false);
     }
@@ -251,6 +270,17 @@ export function QuestPanel({
   async function closeLogReview() {
     setReviewOpen(false);
     if (review?.fingerprint) await dismissQuestSyncPreview(review.fingerprint).catch(() => undefined);
+  }
+
+  function selectManually() {
+    void closeLogReview();
+    setTab("trader");
+    setShowAllMaps(true);
+    setTraderFilter("all");
+    setStatusFilter("all");
+    setQuery("");
+    setFocusSearch(true);
+    onImportComplete?.();
   }
 
   async function confirmImport() {
@@ -379,8 +409,8 @@ export function QuestPanel({
             </div>
             <p className="field-help">
               {review.notificationFilesScanned} notification · {review.outputFilesScanned} output ·{" "}
-              {review.chatMessageMarkers} recognized format markers · {review.lifecycleHints} non-authoritative
-              lifecycle hints
+              {review.chatMessageMarkers} chat notifications · {review.otherChatMessages ?? 0} identified as non-quest
+              chat · {review.lifecycleHints} lifecycle hints
             </p>
             {review.profiles.map((profile) => (
               <article key={`${profile.gameMode}:${profile.profileKey}`}>
@@ -419,7 +449,9 @@ export function QuestPanel({
             </p>
             {!review.available && (
               <div className="quest-review-warning">
-                <p>No supported quest events are available to import, so marker import is disabled.</p>
+                <p>
+                  Select your active quests manually, or rescan after accepting or finishing a trader quest in game.
+                </p>
                 <p>
                   Copy the privacy-safe summary and submit a compatibility report. It contains no paths, IDs,
                   timestamps, or log contents.
@@ -439,9 +471,20 @@ export function QuestPanel({
             <button className="secondary" onClick={() => void closeLogReview()} disabled={syncBusy}>
               NOT NOW
             </button>
-            <button className="primary" onClick={() => void confirmImport()} disabled={syncBusy || !review.available}>
-              {syncBusy ? "IMPORTING…" : review.available ? "IMPORT AND ENABLE MARKERS" : "NO EVENTS TO IMPORT"}
-            </button>
+            {review.available ? (
+              <button className="primary" onClick={() => void confirmImport()} disabled={syncBusy}>
+                {syncBusy ? "IMPORTING…" : "IMPORT AND ENABLE MARKERS"}
+              </button>
+            ) : (
+              <>
+                <button className="secondary" disabled={syncBusy} onClick={() => void openLogReview()}>
+                  {syncBusy ? "SCANNING…" : "RESCAN LOGS"}
+                </button>
+                <button className="primary" disabled={syncBusy} onClick={selectManually}>
+                  SELECT QUESTS MANUALLY
+                </button>
+              </>
+            )}
           </footer>
         </Dialog>
       )}
@@ -457,6 +500,24 @@ export function QuestPanel({
               <UiIcon name="close" />
             </button>
           </header>
+          {!companion && (
+            <nav className="segmented quest-tabs" aria-label="Quest category">
+              <button
+                aria-pressed={tab === "trader"}
+                className={tab === "trader" ? "active" : ""}
+                onClick={() => setTab("trader")}
+              >
+                Trader quests
+              </button>
+              <button
+                aria-pressed={tab === "story"}
+                className={tab === "story" ? "active" : ""}
+                onClick={() => setTab("story")}
+              >
+                Story
+              </button>
+            </nav>
+          )}
           <div className="quest-toolbar">
             <div className="segmented">
               {(Object.keys(modeLabels) as QuestGameMode[]).map((value) => (
@@ -468,47 +529,63 @@ export function QuestPanel({
             <label className="intel-search">
               <UiIcon name="search" size={16} />
               <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search quests, traders, objectives"
+                ref={searchRef}
+                value={tab === "story" ? storyQuery : query}
+                onChange={(event) =>
+                  tab === "story" ? setStoryQuery(event.target.value) : setQuery(event.target.value)
+                }
+                placeholder={tab === "story" ? "Search chapters and objectives" : "Search quests, traders, objectives"}
               />
             </label>
-            <label className="compact-check">
-              <input type="checkbox" checked={showAllMaps} onChange={(event) => setShowAllMaps(event.target.checked)} />{" "}
-              All maps
-            </label>
-            <label className="quest-filter">
-              <span>STATUS</span>
-              <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}>
-                <option value="all">ALL · ACTIONABLE FIRST</option>
-                <option value="actionable">ACTIONABLE ONLY</option>
-                <option value="unknown">ELIGIBILITY UNKNOWN</option>
-                {questStatuses.map((status) => (
-                  <option value={status} key={status}>
-                    {status.toUpperCase()}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="quest-filter">
-              <span>TRADER</span>
-              <select value={traderFilter} onChange={(event) => setTraderFilter(event.target.value)}>
-                <option value="all">ALL TRADERS</option>
-                {traders.map((trader) => (
-                  <option value={trader} key={trader}>
-                    {trader.toUpperCase()}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {tab === "trader" && (
+              <>
+                <label className="compact-check">
+                  <input
+                    type="checkbox"
+                    checked={showAllMaps}
+                    onChange={(event) => setShowAllMaps(event.target.checked)}
+                  />{" "}
+                  All maps
+                </label>
+                <label className="quest-filter">
+                  <span>STATUS</span>
+                  <select
+                    value={statusFilter}
+                    onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
+                  >
+                    <option value="all">ALL · ACTIONABLE FIRST</option>
+                    <option value="actionable">ACTIONABLE ONLY</option>
+                    <option value="unknown">ELIGIBILITY UNKNOWN</option>
+                    {questStatuses.map((status) => (
+                      <option value={status} key={status}>
+                        {status.toUpperCase()}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="quest-filter">
+                  <span>TRADER</span>
+                  <select value={traderFilter} onChange={(event) => setTraderFilter(event.target.value)}>
+                    <option value="all">ALL TRADERS</option>
+                    {traders.map((trader) => (
+                      <option value={trader} key={trader}>
+                        {trader.toUpperCase()}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
           </div>
-          <div className="quest-experimental-notice quest-experimental-notice--panel">
-            <strong>EXPERIMENTAL LOG IMPORT</strong>
-            <p>
-              Current Tarkov builds may not retain recognized quest events. Manual quest tracking remains available;
-              automatic import never infers progress from ambiguous log lines.
-            </p>
-          </div>
+          {tab === "trader" && (
+            <div className="quest-experimental-notice quest-experimental-notice--panel">
+              <strong>EXPERIMENTAL LOG IMPORT</strong>
+              <p>
+                Current Tarkov builds may not retain recognized quest events. Manual quest tracking remains available;
+                automatic import never infers progress from ambiguous log lines.
+              </p>
+            </div>
+          )}
           <div className="quest-profile-bar">
             {isTauriRuntime() ? (
               <>
@@ -567,171 +644,207 @@ export function QuestPanel({
               <span>Phone companion progress is manual and stays on this device.</span>
             )}
           </div>
-          <div className="quest-result-bar">
-            <span>
-              {quests.length} QUESTS{syncMessage ? ` · ${syncMessage.toUpperCase()}` : ""}
-            </span>
-            <b>{showAllMaps ? "ALL LOCATIONS" : mapLabel(mapId).toUpperCase()}</b>
-          </div>
-          {mode === "pvp-season" && (
-            <p className="quest-advisory">
-              Seasonal quest eligibility is not reliably present in logs. Unsaved quests stay “eligibility unknown”;
-              explicit started/completed/failed events remain authoritative.
-            </p>
-          )}
-          {error && <p className="error-box">{error}</p>}
-          <div className="quest-list">
-            {quests.map((quest) => {
-              const explicit = progressIndex.get(quest.id);
-              const status = effectiveQuestStatus(quest, progressIndex, playerLevel, mode);
-              const isExpanded = expanded.has(quest.id);
-              return (
-                <article className={`quest-card ${status}`} key={quest.id}>
-                  <header>
-                    <button
-                      className="quest-expand"
-                      onClick={() => toggleExpanded(quest.id)}
-                      aria-expanded={isExpanded}
-                    >
-                      <span>
-                        {quest.traderName.toUpperCase()} ·{" "}
-                        {quest.minPlayerLevel > 0 ? `LEVEL ${quest.minPlayerLevel}` : "ANY LEVEL"} · CHAIN{" "}
-                        {quest.chainDepth + 1}
-                      </span>
-                      <strong>{quest.name}</strong>
-                      <small>{quest.summary}</small>
-                    </button>
-                    <select
-                      value={explicit?.status ?? ""}
-                      aria-label={`Status for ${quest.name}`}
-                      onChange={(event) => void updateStatus(quest.id, event.target.value as QuestStatus)}
-                    >
-                      <option value="" disabled>
-                        AUTO · {displayStatusLabel(status, false)}
-                      </option>
-                      {questStatuses.map((value) => (
-                        <option key={value} value={value}>
-                          {value.toUpperCase()}
-                        </option>
-                      ))}
-                    </select>
-                  </header>
-                  <div className="quest-map-tags">
-                    {quest.mapIds.length ? (
-                      quest.mapIds.map((questMapId) => (
+          {tab === "story" ? (
+            <StoryChecklist
+              key={mode + ":" + (selectedProfile?.profileKey ?? "manual")}
+              mode={mode}
+              profileKey={selectedProfile?.profileKey}
+              query={storyQuery}
+            />
+          ) : (
+            <>
+              <div className="quest-result-bar">
+                <span>
+                  {quests.length} QUESTS{syncMessage ? ` · ${syncMessage.toUpperCase()}` : ""}
+                </span>
+                <b>{showAllMaps ? "ALL LOCATIONS" : mapLabel(mapId).toUpperCase()}</b>
+              </div>
+              {mode === "pvp-season" && (
+                <p className="quest-advisory">
+                  Seasonal quest eligibility is not reliably present in logs. Unsaved quests stay “eligibility unknown”;
+                  explicit started/completed/failed events remain authoritative.
+                </p>
+              )}
+              {error && <p className="error-box">{error}</p>}
+              <div className="quest-list">
+                {quests.map((quest) => {
+                  const links = bundle?.gameMode === mode ? itemRefs?.[quest.id] : undefined;
+                  const explicit = progressIndex.get(quest.id);
+                  const status = effectiveQuestStatus(quest, progressIndex, playerLevel, mode);
+                  const isExpanded = expanded.has(quest.id);
+                  return (
+                    <article className={`quest-card ${status}`} key={quest.id}>
+                      <header>
                         <button
-                          className={questMapId === mapId ? "active" : ""}
-                          key={questMapId}
-                          onClick={() => onFocusObjective(questMapId, null)}
+                          className="quest-expand"
+                          onClick={() => toggleExpanded(quest.id)}
+                          aria-expanded={isExpanded}
                         >
-                          {mapLabel(questMapId)}
+                          <span>
+                            {quest.traderName.toUpperCase()} ·{" "}
+                            {quest.minPlayerLevel > 0 ? `LEVEL ${quest.minPlayerLevel}` : "ANY LEVEL"} · CHAIN{" "}
+                            {quest.chainDepth + 1}
+                          </span>
+                          <strong>{quest.name}</strong>
+                          <small>{quest.summary}</small>
                         </button>
-                      ))
-                    ) : (
-                      <span>LOCATION NOT SPECIFIED</span>
-                    )}
-                    {explicit?.source && <em>{explicit.source === "logs" ? "LOG" : "MANUAL"}</em>}
-                    <i
-                      title={
-                        explicit
-                          ? "Explicit progress event"
-                          : "Derived from known prerequisites and optional player level; trader state and other eligibility conditions may be missing."
-                      }
-                    >
-                      {displayStatusLabel(status, Boolean(explicit))}
-                    </i>
-                  </div>
-                  {isExpanded && (
-                    <div className="quest-details">
-                      {quest.requirements.length > 0 && (
-                        <section>
-                          <h4>PREREQUISITES</h4>
-                          <p>
-                            {quest.requirements
-                              .map((requirement) => questIndex.get(requirement.taskId)?.name ?? "Unknown quest")
-                              .join(" · ")}
-                          </p>
-                        </section>
-                      )}
-                      <section>
-                        <h4>WHAT TO DO</h4>
-                        {quest.objectives.map((objective, objectiveIndex) => {
-                          const navigableMaps = objective.mapIds.length ? objective.mapIds : quest.mapIds;
-                          return (
-                            <div className="quest-objective-row" key={objective.id}>
-                              <div>
-                                <b>{String(objectiveIndex + 1).padStart(2, "0")}</b>
-                                <span>{objective.description}</span>
-                                {objective.details.map((detail) => (
-                                  <small key={detail}>{detail}</small>
-                                ))}
-                              </div>
-                              <div className="quest-objective-actions">
-                                {navigableMaps.map((objectiveMapId) => {
-                                  const zone = objective.zones.find((candidate) => candidate.mapId === objectiveMapId);
-                                  // Find-item objectives have no zone, so fall back to the first candidate point.
-                                  const candidate = zone
-                                    ? null
-                                    : objective.possibleLocations.find(
-                                        (location) => location.mapId === objectiveMapId && location.positions.length,
+                        <select
+                          value={explicit?.status ?? ""}
+                          aria-label={`Status for ${quest.name}`}
+                          onChange={(event) => void updateStatus(quest.id, event.target.value as QuestStatus)}
+                        >
+                          <option value="" disabled>
+                            AUTO · {displayStatusLabel(status, false)}
+                          </option>
+                          {questStatuses.map((value) => (
+                            <option key={value} value={value}>
+                              {value.toUpperCase()}
+                            </option>
+                          ))}
+                        </select>
+                      </header>
+                      <div className="quest-map-tags">
+                        {quest.mapIds.length ? (
+                          quest.mapIds.map((questMapId) => (
+                            <button
+                              className={questMapId === mapId ? "active" : ""}
+                              key={questMapId}
+                              onClick={() => onFocusObjective(questMapId, null)}
+                            >
+                              {mapLabel(questMapId)}
+                            </button>
+                          ))
+                        ) : (
+                          <span>LOCATION NOT SPECIFIED</span>
+                        )}
+                        {explicit?.source && <em>{explicit.source === "logs" ? "LOG" : "MANUAL"}</em>}
+                        <i
+                          title={
+                            explicit
+                              ? "Explicit progress event"
+                              : "Derived from known prerequisites and optional player level; trader state and other eligibility conditions may be missing."
+                          }
+                        >
+                          {displayStatusLabel(status, Boolean(explicit))}
+                        </i>
+                      </div>
+                      {isExpanded && (
+                        <div className="quest-details">
+                          {quest.requirements.length > 0 && (
+                            <section>
+                              <h4>PREREQUISITES</h4>
+                              <p>
+                                {quest.requirements
+                                  .map((requirement) => questIndex.get(requirement.taskId)?.name ?? "Unknown quest")
+                                  .join(" · ")}
+                              </p>
+                            </section>
+                          )}
+                          <section>
+                            <h4>WHAT TO DO</h4>
+                            {quest.objectives.map((objective, objectiveIndex) => {
+                              const navigableMaps = objective.mapIds.length ? objective.mapIds : quest.mapIds;
+                              return (
+                                <div className="quest-objective-row" key={objective.id}>
+                                  <div>
+                                    <b>{String(objectiveIndex + 1).padStart(2, "0")}</b>
+                                    <span>{objective.description}</span>
+                                    {objective.details.map((detail) => (
+                                      <small key={detail}>
+                                        <QuestItemDetail
+                                          detail={detail}
+                                          items={links?.objectives[objective.id]}
+                                          mode={mode}
+                                          onItemPrice={onItemPrice}
+                                        />
+                                      </small>
+                                    ))}
+                                  </div>
+                                  <div className="quest-objective-actions">
+                                    {navigableMaps.map((objectiveMapId) => {
+                                      const zone = objective.zones.find(
+                                        (candidate) => candidate.mapId === objectiveMapId,
                                       );
-                                  const shared = {
-                                    id: `quest-${quest.id}-${objective.id}-${objectiveMapId}`,
-                                    category: "quest-objective" as const,
-                                    mapId: objectiveMapId,
-                                    name: quest.name,
-                                    aliases: [objective.description],
-                                    description: objective.description,
-                                    taskId: quest.id,
-                                    objectiveId: objective.id,
-                                  };
-                                  const poi = zone
-                                    ? {
-                                        ...shared,
-                                        kind: "quest-objective" as const,
-                                        position: zone.position,
-                                        outline: zone.outline,
-                                        top: zone.top,
-                                        bottom: zone.bottom,
-                                      }
-                                    : candidate
-                                      ? {
-                                          ...shared,
-                                          kind: "quest-possible-location" as const,
-                                          position: candidate.positions[0],
-                                          locationIndex: 0,
-                                          locationCount: candidate.positions.length,
-                                        }
-                                      : null;
-                                  return (
-                                    <button key={objectiveMapId} onClick={() => onFocusObjective(objectiveMapId, poi)}>
-                                      {zone ? "SHOW POINT" : candidate ? "SHOW AREA" : "VIEW"} ·{" "}
-                                      {mapLabel(objectiveMapId).toUpperCase()}
+                                      // Find-item objectives have no zone, so fall back to the first candidate point.
+                                      const candidate = zone
+                                        ? null
+                                        : objective.possibleLocations.find(
+                                            (location) =>
+                                              location.mapId === objectiveMapId && location.positions.length,
+                                          );
+                                      const shared = {
+                                        id: `quest-${quest.id}-${objective.id}-${objectiveMapId}`,
+                                        category: "quest-objective" as const,
+                                        mapId: objectiveMapId,
+                                        name: quest.name,
+                                        aliases: [objective.description],
+                                        description: objective.description,
+                                        taskId: quest.id,
+                                        objectiveId: objective.id,
+                                      };
+                                      const poi = zone
+                                        ? {
+                                            ...shared,
+                                            kind: "quest-objective" as const,
+                                            position: zone.position,
+                                            outline: zone.outline,
+                                            top: zone.top,
+                                            bottom: zone.bottom,
+                                          }
+                                        : candidate
+                                          ? {
+                                              ...shared,
+                                              kind: "quest-possible-location" as const,
+                                              position: candidate.positions[0],
+                                              locationIndex: 0,
+                                              locationCount: candidate.positions.length,
+                                            }
+                                          : null;
+                                      return (
+                                        <button
+                                          key={objectiveMapId}
+                                          onClick={() => onFocusObjective(objectiveMapId, poi)}
+                                        >
+                                          {zone ? "SHOW POINT" : candidate ? "SHOW AREA" : "VIEW"} ·{" "}
+                                          {mapLabel(objectiveMapId).toUpperCase()}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </section>
+                          {quest.rewardSummary.length > 0 && (
+                            <section>
+                              <h4>REWARDS</h4>
+                              <div className="quest-rewards">
+                                {quest.rewardSummary.map((reward) => {
+                                  const item = links?.rewards.find((r) => r.name === reward);
+                                  return item && onItemPrice ? (
+                                    <button
+                                      className="price-link"
+                                      key={reward}
+                                      onClick={() => onItemPrice({ mode, itemId: item.id })}
+                                    >
+                                      {reward}
                                     </button>
+                                  ) : (
+                                    <span key={reward}>{reward}</span>
                                   );
                                 })}
                               </div>
-                            </div>
-                          );
-                        })}
-                      </section>
-                      {quest.rewardSummary.length > 0 && (
-                        <section>
-                          <h4>REWARDS</h4>
-                          <div className="quest-rewards">
-                            {quest.rewardSummary.map((reward) => (
-                              <span key={reward}>{reward}</span>
-                            ))}
-                          </div>
-                        </section>
+                            </section>
+                          )}
+                        </div>
                       )}
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-            {!quests.length && !error && <p className="drawer-message">No quests match the current filters.</p>}
-          </div>
+                    </article>
+                  );
+                })}
+                {!quests.length && !error && <p className="drawer-message">No quests match the current filters.</p>}
+              </div>
+            </>
+          )}
         </Dialog>
       )}
     </>

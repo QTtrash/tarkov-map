@@ -280,6 +280,8 @@ pub fn run() {
             rescan_directories,
             read_latest_screenshot,
             open_directory,
+            quest_progress::get_story_checks,
+            quest_progress::set_story_check,
             get_quest_progress,
             set_quest_progress,
             get_quest_sync_preview,

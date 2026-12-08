@@ -177,6 +177,7 @@ const questSyncPreview = z.object({
   notificationFilesScanned: z.number().int().nonnegative(),
   outputFilesScanned: z.number().int().nonnegative(),
   chatMessageMarkers: z.number().int().nonnegative(),
+  otherChatMessages: z.number().int().nonnegative().optional(),
   lifecycleHints: z.number().int().nonnegative(),
   formatStatus: z.enum(["recognized", "no-recognized-events"]),
   malformedRecords: z.number().int().nonnegative(),

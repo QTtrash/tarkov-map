@@ -66,6 +66,7 @@ pub(crate) struct QuestLogScan {
     pub notification_files_scanned: usize,
     pub output_files_scanned: usize,
     pub chat_message_markers: usize,
+    pub other_chat_messages: usize,
     pub lifecycle_hints: usize,
     pub malformed_records: usize,
     pub unattributed_records: usize,
@@ -318,6 +319,15 @@ fn parse_event_file(path: &Path, markers: &[Marker], session_key: &str, scan: &m
             match serde_json::from_str::<Value>(&json) {
                 Ok(value) => {
                     let Some(mut candidate) = extract_candidate(&value, marker_timestamp) else {
+                        if value
+                            .pointer("/message/type")
+                            .and_then(Value::as_i64)
+                            .is_some_and(|kind| !(10..=12).contains(&kind))
+                        {
+                            scan.other_chat_messages += 1;
+                        } else {
+                            scan.malformed_records += 1;
+                        }
                         json.clear();
                         return;
                     };
@@ -435,20 +445,7 @@ fn extract_candidate(value: &Value, observed_at: i64) -> Option<CandidateEvent> 
         12 => "completed",
         _ => return None,
     };
-    let task_id = [
-        "text",
-        "successMessageText",
-        "failMessageText",
-        "description",
-    ]
-    .into_iter()
-    .filter_map(|key| message.get(key).and_then(Value::as_str))
-    .find_map(|text| {
-        TASK_ID
-            .captures(text)
-            .and_then(|captures| captures.get(1))
-            .map(|capture| capture.as_str().to_ascii_lowercase())
-    })?;
+    let task_id = message_task_id(message)?;
     let occurred_at = message
         .get("dt")
         .and_then(Value::as_i64)
@@ -473,22 +470,48 @@ fn extract_candidate(value: &Value, observed_at: i64) -> Option<CandidateEvent> 
 static PROFILE_ID_ONLY: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)^[a-f0-9]{24}$").expect("valid profile id regex"));
 
+fn message_task_id(message: &serde_json::Map<String, Value>) -> Option<String> {
+    if let Some(template) = message
+        .get("templateId")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+    {
+        let id = template.split_ascii_whitespace().next()?;
+        return PROFILE_ID_ONLY
+            .is_match(id)
+            .then(|| id.to_ascii_lowercase());
+    }
+    [
+        "text",
+        "successMessageText",
+        "failMessageText",
+        "description",
+    ]
+    .into_iter()
+    .filter_map(|key| message.get(key).and_then(Value::as_str))
+    .find_map(|text| {
+        TASK_ID
+            .find(text)
+            .map(|id| id.as_str().to_ascii_lowercase())
+    })
+}
+
 fn find_quest_message(value: &Value) -> Option<&serde_json::Map<String, Value>> {
     match value {
         Value::Object(object) => {
-            let is_candidate = object
-                .get("type")
-                .and_then(Value::as_i64)
-                .is_some_and(|kind| matches!(kind, 10..=12))
-                && [
-                    "text",
-                    "successMessageText",
-                    "failMessageText",
-                    "description",
-                ]
-                .into_iter()
-                .filter_map(|key| object.get(key).and_then(Value::as_str))
-                .any(|text| TASK_ID.is_match(text));
+            if let Some(message) = object.get("message").and_then(Value::as_object) {
+                return message
+                    .get("type")
+                    .and_then(Value::as_i64)
+                    .is_some_and(|kind| matches!(kind, 10..=12))
+                    .then_some(message);
+            }
+            let is_candidate = !object.contains_key("templateId")
+                && object
+                    .get("type")
+                    .and_then(Value::as_i64)
+                    .is_some_and(|kind| matches!(kind, 10..=12))
+                && message_task_id(object).is_some();
             if is_candidate {
                 return Some(object);
             }
@@ -641,6 +664,26 @@ mod tests {
     }
 
     #[test]
+    fn imports_template_notifications_only_for_exact_quest_ids_and_status_types() {
+        for (kind, status) in [(10, "active"), (11, "failed"), (12, "completed")] {
+            let payload = serde_json::json!({"message":{"type":kind,"templateId":"abcdefabcdefabcdefabcdef successMessageText","text":""}});
+            let line = format!("2026-08-21 10:00:02.000 |notification|Got notification | ChatMessageReceived\n{payload}\n");
+            let scan = scan_fixture(PVE_MARKERS, &line, &line);
+            assert_eq!(scan.events.len(), 1);
+            assert_eq!(scan.events[0].status, status);
+            assert_eq!(scan.events[0].task_id, "abcdefabcdefabcdefabcdef");
+        }
+        for (kind, template) in [
+            (4, "abcdefabcdefabcdefabcdef 0"),
+            (12, "x abcdefabcdefabcdefabcdef"),
+            (12, "abcdefabcdefabcdefabcdef!"),
+        ] {
+            let value = serde_json::json!({"message":{"type":kind,"templateId":template}});
+            assert!(extract_candidate(&value, 1).is_none());
+        }
+    }
+
+    #[test]
     fn imports_inline_quest_transitions() {
         for (kind, status, field) in [
             (10, "active", "text"),
@@ -782,7 +825,8 @@ mod tests {
         assert!(scan.profiles.is_empty());
         assert_eq!(scan.chat_message_markers, 2);
         assert_eq!(scan.lifecycle_hints, 4);
-        assert_eq!(scan.malformed_records, 0);
+        assert_eq!(scan.other_chat_messages, 1);
+        assert_eq!(scan.malformed_records, 1);
         assert_eq!(scan.unattributed_records, 0);
     }
 
