@@ -6,6 +6,11 @@ All notable changes to Raid Signal are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-09
+
+Desktop Intel improvements contributed by
+[@itsdekii](https://github.com/itsdekii) in [PR #82](https://github.com/QTtrash/tarkov-map/pull/82).
+
 ### Added
 
 - Add an opt-in Prices tab under Intel: search any item by name and see its
@@ -207,7 +212,8 @@ All notable changes to Raid Signal are recorded here. The format follows
   selection.
 - End-to-end encrypted Internet and LAN squad sharing with a phone companion.
 
-[Unreleased]: https://github.com/QTtrash/tarkov-map/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/QTtrash/tarkov-map/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/QTtrash/tarkov-map/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/QTtrash/tarkov-map/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/QTtrash/tarkov-map/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/QTtrash/tarkov-map/compare/v1.3.1...v1.4.0
