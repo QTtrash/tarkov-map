@@ -20,6 +20,12 @@ All notable changes to Raid Signal are recorded here. The format follows
   sync indicator. It refreshes with automatic log sync and manual status
   changes, and stays local to the desktop.
 
+### Fixed
+
+- Fall back to the text fields when a quest notification's `templateId` does
+  not start with a task ID, and cover the 1.3.5 notification layout (including
+  an ignored flea-market message) with a regression test.
+
 ### Security and privacy
 
 - Stop enumerating running processes to locate the Tarkov install. Log and
