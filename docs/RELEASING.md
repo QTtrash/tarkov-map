@@ -20,6 +20,7 @@ toolchain setup in `CONTRIBUTING.md` and keep release outputs outside the checko
    npm run check:all
    npx playwright install chromium
    npm run test:e2e
+   $env:CI = 'true'
    npm run tauri:build
    ```
 
@@ -71,8 +72,8 @@ toolchain setup in `CONTRIBUTING.md` and keep release outputs outside the checko
    `$releaseDir/raid-signal-$tag.spdx.json`. Record the Syft version and confirm
    the SBOM includes the root npm, relay npm, and Rust lockfile dependencies.
 5. Prepare release notes for the new version using `.github/RELEASE_NOTES.md` as
-   a starting point. Replace its historical version details and Actions scan-gate
-   and provenance claims with the actual manual build and scan evidence. Include
+   a starting point. Replace the previous release details with the new manual
+   build and scan evidence. Include
    the tag, commit SHA, toolchain versions, test results, and scanner results.
    Do not claim GitHub Actions build provenance for a manual build.
 

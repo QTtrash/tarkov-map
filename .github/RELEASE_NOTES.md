@@ -1,48 +1,26 @@
-## What changed
+## Intel Quests and Prices
 
-Raid Signal v1.4.1 makes extraction names readable at the map overview, adds
-useful quest-marker details, and gives phone users control over their waypoints.
+Open Quests in the desktop Intel rail to see active quests for your profile, with objectives for the current map first. Select a mapped objective to focus its location. The opt-in Prices tab searches public market data locally for regular PvP, seasonal PvP, and PvE, including trader offers and value per slot.
 
-- Enabled extraction names appear immediately on desktop, compact overlay, and
-  phone, preserving filters, floors, active styling, and map interaction.
-- Quest markers open the correct quest and objective, including offline text,
-  a location preview, and bundled artwork where available. Generic quest images
-  and possible spawn locations are clearly labeled.
-- Quest artwork comes from Tarkov.dev's task image metadata and image CDN;
-  credits and source links appear with the image. See the
-  [asset provenance and restrictions](https://github.com/QTtrash/tarkov-map/blob/v1.4.1/ASSET_LICENSES.md).
-- Phone users can delete one waypoint or clear waypoints on the current map;
-  other maps' waypoints remain intact after reloading.
-- Related fixes preserve cross-map quest focus, render waypoint tooltips safely,
-  contain keyboard interactions, and serve WebP images correctly.
-- Sharp is updated to 0.35.4 to resolve its reported dependency vulnerability.
+Thank you to @itsdekii for contributing the Intel tabs, quest notification fallback, and removal of running-process discovery in [PR #82](https://github.com/QTtrash/tarkov-map/pull/82). Settings schema v2 and sharing protocol v1 remain compatible. Quest progress stays on the device.
 
-## Compatibility, privacy, and limits
+## Windows x64 download
 
-Settings schema v2 and room protocol v1 remain compatible. Quest profiles and
-progress remain local and are not synchronized to the phone. Bundled quest
-images work offline without external image requests. Invitation keys remain in
-URL fragments, the relay forwards ciphertext only, and no position history is
-stored.
+The unsigned NSIS installer is `Raid-Signal-Setup-1.6.0.exe` (37,378,524 bytes). Verify the download with PowerShell:
 
-Quest-log import remains experimental because current Tarkov builds may not
-retain a safely attributable supported event format. Manual quest selection is
-still the reliable fallback. Never publish raw Tarkov logs.
+```powershell
+Get-FileHash .\Raid-Signal-Setup-1.6.0.exe -Algorithm SHA256
+```
 
-Raid Signal does not read game memory, inject input, automate play, modify game
-files, or claim anti-cheat approval. It is independent and not endorsed by
-Battlestate Games.
+Expected SHA-256: `7ee41862bfbc31206e977c0c9ad103521523771164b626ad501bad9c3b641476`. The accompanying checksum and release manifest identify the same bytes.
 
-## Install and verify
+## Build and verification
 
-Download installers only from this immutable GitHub Release. Assets include a
-SHA-256 checksum, `release.json`, an SPDX SBOM, Microsoft Defender and ClamAV
-scan gates, and GitHub build provenance.
+Manually built on Windows 11 x64 from protected tag `v1.6.0`, commit `f6c3e3d9b999702b99f470b27b4d3285fb9f7725`. Node 22.23.2, npm 11.14.1, Rust and Cargo 1.93.0, Tauri CLI 2.11.5.
 
-- [Installation and verification](https://github.com/QTtrash/tarkov-map#install-and-verify)
-- [Source code](https://github.com/QTtrash/tarkov-map)
-- [Privacy policy](https://github.com/QTtrash/tarkov-map/blob/main/PRIVACY.md)
-- [License and asset boundary](https://github.com/QTtrash/tarkov-map/blob/main/ASSET_LICENSES.md)
+- The full repository gate passed, including 100 frontend, 5 relay and 37 Rust tests, builds, Clippy, asset checksums and both npm audits. All 18 Chromium end-to-end tests passed. The x64 NSIS build passed after correcting the build shell's CI flag.
+- Microsoft Defender 4.18.26100.4, engine 1.1.26110.6, signatures 1.465.19.0 (December 9, 2026), reported no threats. Protection history was checked.
+- ClamAV 1.5.5, daily database 28206 (December 9, 2026), scanned the same installer and reported zero infected files.
+- Syft 1.57.2 generated the SPDX 2.3 JSON SBOM. The root npm, relay npm and Rust lockfile dependency names and versions were checked against it, including npm development dependencies.
 
-The Windows installer is currently unsigned and may show an unknown-publisher
-warning.
+The published installer opened on Windows. The manual smoke test ended before installation completed or the installed Intel tabs were exercised.

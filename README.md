@@ -33,6 +33,9 @@ game files. No official approval or anti-cheat guarantee is implied.
   from ambiguous lifecycle traces or unrelated IDs.
 - Open **Quest Navigator → Story** for offline chapter checklists, including Tour.
   After an empty import, **Select quests manually** searches trader quests across all maps.
+- Open **Intel → Quests** on the desktop map for your active quests. Select a mapped
+  objective to focus its location. **Intel → Prices** shows flea and trader prices for
+  regular PvP, seasonal PvP, or PvE, including value per inventory slot.
 - Open **Item prices** on desktop or the interactive overlay to search flea and trader prices
   by game mode. Click a named requirement or reward in the desktop quest navigator for its quote.
 - Three-hour Internet invitations and same-Wi-Fi LAN sessions.
@@ -53,7 +56,7 @@ Verify the checksum in PowerShell from the directory containing both downloads.
 Enter the version shown on the release page when prompted.
 
 ```powershell
-$version = Read-Host "Release version (for example, 1.5.0)"
+$version = Read-Host "Release version (for example, 1.6.0)"
 $installer = "Raid-Signal-Setup-$version.exe"
 $expected = (Get-Content -LiteralPath "$installer.sha256").Split()[0]
 $actual = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -73,9 +76,9 @@ records the successful build, Microsoft Defender scan, independent ClamAV scan,
 and publication gate. These controls provide traceable release evidence; they
 are not a third-party security audit or anti-cheat approval.
 
-GitHub Actions and Dependabot update configuration have since been removed.
-Future releases follow the [manual release procedure](docs/RELEASING.md) and do
-not receive GitHub Actions build provenance.
+For v1.6.0, the release notes record the manual Windows build, installer checksum,
+and Microsoft Defender and ClamAV scans. See the [v1.6.0 release](https://github.com/QTtrash/tarkov-map/releases/tag/v1.6.0)
+and the [manual release procedure](docs/RELEASING.md).
 
 After installation, use the
 [v1.4.1 manual Windows test](docs/MANUAL_TEST_V1.4.1.md) to check the map,
