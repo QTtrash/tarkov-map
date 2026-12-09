@@ -346,6 +346,35 @@ export interface QuestProgress {
   profileKey?: string | null;
 }
 
+export interface TrackedQuestObjective {
+  id: string;
+  description: string;
+  optional: boolean;
+  onCurrentMap: boolean;
+  // Where clicking the objective should navigate: preferably the viewed map, else its first known map.
+  focusMapId: string | null;
+  focusPoi: QuestObjectivePoi | null;
+}
+
+export interface TrackedQuest {
+  id: string;
+  name: string;
+  traderName: string;
+  mapIds: string[];
+  onCurrentMap: boolean;
+  source: "manual" | "logs" | null;
+  updatedAt: number;
+  objectives: TrackedQuestObjective[];
+}
+
+// Process-local view of the active quest log; never shared through the relay or overlay.
+export interface QuestTrackerSnapshot {
+  gameMode: QuestGameMode;
+  syncEnabled: boolean;
+  ready: boolean;
+  quests: TrackedQuest[];
+}
+
 export interface QuestProfile {
   profileKey: string;
   gameMode: QuestGameMode;

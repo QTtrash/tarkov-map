@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   countLootGroups,
   defaultVisiblePoiCategories,
@@ -8,7 +8,7 @@ import {
   searchPois,
 } from "../poi";
 import type { LootGroupId, MapDefinition, MapPoiBundle, PlayerFix, PoiCategory, RaidExtractState } from "../types";
-import { LootGroupGlyph, PoiGlyph, UiIcon } from "./Icons";
+import { LootGroupGlyph, PoiGlyph, UiIcon, type UiIconName } from "./Icons";
 
 interface IntelDrawerProps {
   definition: MapDefinition;
@@ -29,6 +29,22 @@ interface IntelDrawerProps {
   onHideAll: () => void;
   onSetVisible: (categories: PoiCategory[]) => void;
   onFocusPoi: (id: string) => void;
+  tab?: string;
+  onTabChange?: (tab: string) => void;
+  extraTabs?: IntelDrawerExtraTab[];
+}
+
+// Additional rail tabs rendered below Intel; each owns a full drawer body.
+export interface IntelDrawerExtraTab {
+  id: string;
+  label: string;
+  icon: UiIconName;
+  kicker: string;
+  title: string;
+  // Lower-case noun used in accessible names, e.g. "active quests" -> "Open active quests".
+  accessibleName: string;
+  badge?: number;
+  content: ReactNode;
 }
 
 export function IntelDrawer({
@@ -50,7 +66,21 @@ export function IntelDrawer({
   onHideAll,
   onSetVisible,
   onFocusPoi,
+  tab = "intel",
+  onTabChange,
+  extraTabs = [],
 }: IntelDrawerProps) {
+  const activeExtra = extraTabs.find((candidate) => candidate.id === tab) ?? null;
+  const showingIntel = activeExtra === null;
+  const selectTab = (next: string) => {
+    const current = activeExtra?.id ?? "intel";
+    if (open && next === current) {
+      onOpenChange(false);
+      return;
+    }
+    onTabChange?.(next);
+    if (!open) onOpenChange(true);
+  };
   const [query, setQuery] = useState("");
   const results = useMemo(() => searchPois(bundle?.pois ?? [], query), [bundle, query]);
   const lootCounts = useMemo(() => countLootGroups(bundle?.pois ?? []), [bundle]);
@@ -71,17 +101,55 @@ export function IntelDrawer({
     <aside className={open ? "intel-shell open" : "intel-shell"} aria-label="Map intelligence">
       <nav className="intel-rail" aria-label="Map tools">
         <button
-          className={open ? "rail-button active" : "rail-button"}
-          onClick={() => onOpenChange(!open)}
-          aria-label={open ? "Close map legend" : "Open map legend"}
+          className={open && showingIntel ? "rail-button active" : "rail-button"}
+          onClick={() => selectTab("intel")}
+          aria-label={open && showingIntel ? "Close map legend" : "Open map legend"}
           title="Map intelligence"
         >
           <UiIcon name="layers" />
           <span>Intel</span>
         </button>
+        {extraTabs.map((extra) => {
+          const active = open && activeExtra?.id === extra.id;
+          const badge = extra.badge ?? 0;
+          return (
+            <button
+              key={extra.id}
+              className={active ? "rail-button active" : "rail-button"}
+              onClick={() => selectTab(extra.id)}
+              aria-label={`${active ? "Close" : "Open"} ${extra.accessibleName}`}
+              title={extra.title}
+            >
+              <span className="rail-icon-badge">
+                <UiIcon name={extra.icon} />
+                {badge > 0 && <b>{badge > 99 ? "99+" : badge}</b>}
+              </span>
+              <span>{extra.label}</span>
+            </button>
+          );
+        })}
       </nav>
 
-      {open && (
+      {open && activeExtra && (
+        <div className="intel-drawer">
+          <header className="drawer-header">
+            <div>
+              <span className="kicker">{activeExtra.kicker}</span>
+              <h2>{activeExtra.title}</h2>
+            </div>
+            <button
+              className="bare-icon"
+              onClick={() => onOpenChange(false)}
+              aria-label={`Close ${activeExtra.accessibleName}`}
+            >
+              <UiIcon name="close" />
+            </button>
+          </header>
+          {activeExtra.content}
+        </div>
+      )}
+
+      {open && showingIntel && (
         <div className="intel-drawer">
           <header className="drawer-header">
             <div>

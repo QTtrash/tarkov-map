@@ -2747,3 +2747,173 @@ a:focus-visible {
 .overlay-shell .quest-artwork img {
   height: 140px;
 }
+
+/* Active quest log (WoW-style tracker) under the Intel rail. */
+.rail-icon-badge {
+  position: relative;
+  display: inline-flex;
+}
+.rail-icon-badge b {
+  position: absolute;
+  top: -6px;
+  right: -11px;
+  min-width: 15px;
+  padding: 2px 3px;
+  border-radius: 8px;
+  color: #12140f;
+  background: var(--btr);
+  font:
+    600 7px/1 "IBM Plex Mono",
+    monospace;
+  text-align: center;
+}
+.quest-tracker {
+  padding: 0 12px 14px;
+}
+.tracker-sync {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 0 4px;
+  padding: 8px 9px;
+  border: 1px solid var(--rule);
+  color: var(--muted);
+  background: #0d100e;
+  font:
+    500 8px/1 "IBM Plex Mono",
+    monospace;
+  letter-spacing: 0.07em;
+}
+.tracker-sync i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.tracker-sync.live {
+  border-color: #667764;
+}
+.tracker-sync.live i {
+  background: var(--pmc);
+  box-shadow: 0 0 6px var(--pmc);
+}
+.tracker-sync b {
+  margin-left: auto;
+  color: var(--bone);
+}
+.tracker-group .drawer-section-title {
+  margin-top: 16px;
+}
+.tracker-quest {
+  padding: 6px 2px 8px;
+  border-top: 1px solid var(--rule-soft);
+}
+.tracker-quest-title {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0;
+  color: #e0c372;
+  background: transparent;
+  text-align: left;
+}
+.tracker-quest:not(.on-map) .tracker-quest-title {
+  color: #a8945c;
+}
+.tracker-quest-title:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.tracker-quest-title i {
+  width: 9px;
+  flex: 0 0 9px;
+  color: var(--faint);
+  font:
+    500 10px/1 "IBM Plex Mono",
+    monospace;
+  font-style: normal;
+}
+.tracker-quest-title strong {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-shadow: 0 1px 0 #000;
+}
+.tracker-quest-meta {
+  display: block;
+  margin: 2px 0 0 15px;
+  color: var(--faint);
+  font:
+    400 7px/1.4 "IBM Plex Mono",
+    monospace;
+  letter-spacing: 0.04em;
+}
+.tracker-objectives {
+  margin: 5px 0 0 15px;
+  padding: 0;
+  list-style: none;
+}
+.tracker-objectives li > button,
+.tracker-objectives li > p {
+  display: flex;
+  width: 100%;
+  gap: 6px;
+  margin: 0;
+  padding: 3px 4px 3px 0;
+  color: #b9b5aa;
+  background: transparent;
+  font-size: 11px;
+  line-height: 1.35;
+  text-align: left;
+}
+.tracker-objectives li.on-map > button {
+  color: var(--bone);
+}
+.tracker-objectives li > button:hover {
+  color: #fff;
+  background: var(--raised);
+}
+.tracker-objectives li span:first-child {
+  color: var(--faint);
+}
+.tracker-objectives em {
+  display: block;
+  color: var(--faint);
+  font:
+    400 7px/1.5 "IBM Plex Mono",
+    monospace;
+  font-style: normal;
+  text-transform: uppercase;
+}
+.tracker-empty {
+  margin: 14px 0;
+  padding: 10px;
+  border: 1px dashed var(--rule);
+}
+.tracker-empty strong {
+  color: var(--bone);
+  font-size: 11px;
+}
+.tracker-empty p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.tracker-open-quests {
+  width: 100%;
+  margin-top: 14px;
+  padding: 9px;
+  border: 1px solid var(--rule);
+  color: var(--muted);
+  background: transparent;
+  font:
+    500 8px/1 "IBM Plex Mono",
+    monospace;
+  letter-spacing: 0.08em;
+}
+.tracker-open-quests:hover {
+  color: var(--bone);
+  background: var(--raised);
+}

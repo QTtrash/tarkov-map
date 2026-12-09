@@ -6,6 +6,14 @@ All notable changes to Raid Signal are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Add a Quests tab under Intel on the desktop map with a compact active-quest
+  log: every active quest of the followed profile, quests for the viewed map
+  first, objectives that focus their map marker when clicked, and a live log
+  sync indicator. It refreshes with automatic log sync and manual status
+  changes, and stays local to the desktop.
+
 ### Security and privacy
 
 - Stop enumerating running processes to locate the Tarkov install. Log and

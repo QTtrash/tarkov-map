@@ -13,7 +13,13 @@ import {
   syncQuestProgress,
 } from "../locator";
 import { questCompatibilityIssueUrl, questDiagnosticSummary } from "../quest-diagnostics";
-import { buildActiveQuestObjectivePois, compareQuests, effectiveQuestStatus, questStatuses } from "../quest";
+import {
+  buildActiveQuestObjectivePois,
+  buildActiveQuestTracker,
+  compareQuests,
+  effectiveQuestStatus,
+  questStatuses,
+} from "../quest";
 import type {
   QuestBundle,
   QuestDisplayStatus,
@@ -23,6 +29,7 @@ import type {
   QuestProgress,
   QuestStatus,
   QuestSyncPreview,
+  QuestTrackerSnapshot,
 } from "../types";
 import { loadQuestCatalog } from "../quest-catalog";
 import { Dialog } from "./Dialog";
@@ -42,6 +49,7 @@ interface QuestPanelProps {
   onEnableQuestMarkersOnce?: () => void;
   onImportComplete?: () => void;
   onCatalogModeChange?: (mode: QuestGameMode) => void;
+  onTrackerChange?: (snapshot: QuestTrackerSnapshot) => void;
 }
 
 type StatusFilter = "all" | "actionable" | QuestDisplayStatus;
@@ -77,6 +85,7 @@ export function QuestPanel({
   onCatalogModeChange,
   companion = false,
   onItemPrice,
+  onTrackerChange,
 }: QuestPanelProps) {
   const [mode, setMode] = useState<QuestGameMode>("regular");
   useEffect(() => {
@@ -226,6 +235,21 @@ export function QuestPanel({
   useEffect(() => {
     onActiveObjectivePoisChange?.(activeObjectivePois);
   }, [activeObjectivePois, onActiveObjectivePoisChange]);
+
+  // The tracker follows the same profile, mode and log-sync refreshes as this panel.
+  const trackerSnapshot = useMemo<QuestTrackerSnapshot>(() => {
+    const ready = bundle?.gameMode === mode;
+    return {
+      gameMode: mode,
+      syncEnabled,
+      ready,
+      quests: buildActiveQuestTracker(ready ? bundle : null, progressIndex, mapId),
+    };
+  }, [bundle, mapId, mode, progressIndex, syncEnabled]);
+
+  useEffect(() => {
+    onTrackerChange?.(trackerSnapshot);
+  }, [onTrackerChange, trackerSnapshot]);
 
   function changeMode(nextMode: QuestGameMode) {
     if (nextMode === mode) return;

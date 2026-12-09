@@ -3,9 +3,11 @@ import type {
   QuestDefinition,
   QuestDisplayStatus,
   QuestGameMode,
+  QuestObjective,
   QuestObjectivePoi,
   QuestProgress,
   QuestStatus,
+  TrackedQuest,
 } from "./types";
 
 export const questStatuses: QuestStatus[] = ["locked", "available", "active", "completed", "failed"];
@@ -81,6 +83,96 @@ export function buildActiveQuestObjectivePois(
           })),
         ];
       }),
+    );
+}
+
+// Builds the marker used to focus one objective on one map: its zone when known, otherwise the
+// first candidate spawn point of a find-item objective. Returns null when the map has neither.
+export function objectiveFocusPoi(
+  quest: QuestDefinition,
+  objective: QuestObjective,
+  mapId: string,
+): QuestObjectivePoi | null {
+  const zone = objective.zones.find((candidate) => candidate.mapId === mapId);
+  const shared = {
+    id: `quest-${quest.id}-${objective.id}-${mapId}`,
+    category: "quest-objective" as const,
+    mapId,
+    name: quest.name,
+    aliases: [objective.description],
+    description: objective.description,
+    taskId: quest.id,
+    objectiveId: objective.id,
+  };
+  if (zone) {
+    return {
+      ...shared,
+      kind: "quest-objective",
+      position: zone.position,
+      outline: zone.outline,
+      top: zone.top,
+      bottom: zone.bottom,
+    };
+  }
+  const candidate = objective.possibleLocations.find(
+    (location) => location.mapId === mapId && location.positions.length,
+  );
+  return candidate
+    ? {
+        ...shared,
+        kind: "quest-possible-location",
+        position: candidate.positions[0],
+        locationIndex: 0,
+        locationCount: candidate.positions.length,
+      }
+    : null;
+}
+
+export function objectiveMapIds(quest: QuestDefinition, objective: QuestObjective) {
+  return objective.mapIds.length ? objective.mapIds : quest.mapIds;
+}
+
+// The active quest log shown in the tracker: every explicitly active quest of the profile,
+// quests for the viewed map first, objectives annotated with where clicking should navigate.
+export function buildActiveQuestTracker(
+  bundle: QuestBundle | null,
+  progress: Map<string, QuestProgress>,
+  mapId: string,
+): TrackedQuest[] {
+  if (!bundle) return [];
+  return bundle.quests
+    .filter((quest) => progress.get(quest.id)?.status === "active")
+    .map((quest) => {
+      const entry = progress.get(quest.id);
+      const objectives = quest.objectives.map((objective) => {
+        const maps = objectiveMapIds(quest, objective);
+        const onCurrentMap = maps.includes(mapId);
+        const focusMapId = onCurrentMap ? mapId : (maps[0] ?? null);
+        return {
+          id: objective.id,
+          description: objective.description,
+          optional: objective.optional,
+          onCurrentMap,
+          focusMapId,
+          focusPoi: focusMapId ? objectiveFocusPoi(quest, objective, focusMapId) : null,
+        };
+      });
+      return {
+        id: quest.id,
+        name: quest.name,
+        traderName: quest.traderName,
+        mapIds: quest.mapIds,
+        onCurrentMap: quest.mapIds.includes(mapId) || objectives.some((objective) => objective.onCurrentMap),
+        source: entry?.source ?? null,
+        updatedAt: entry?.updatedAt ?? 0,
+        objectives,
+      };
+    })
+    .sort(
+      (left, right) =>
+        Number(right.onCurrentMap) - Number(left.onCurrentMap) ||
+        left.traderName.localeCompare(right.traderName) ||
+        left.name.localeCompare(right.name),
     );
 }
 

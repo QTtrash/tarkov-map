@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { maps } from "../data/maps";
 import type { LootGroupId, MapPoiBundle, PoiCategory } from "../types";
 import { IntelDrawer } from "./IntelDrawer";
@@ -39,6 +39,8 @@ const bundle: MapPoiBundle = {
 };
 
 describe("IntelDrawer", () => {
+  afterEach(cleanup);
+
   it("searches, focuses, and toggles bundled map intelligence", () => {
     const onFocusPoi = vi.fn();
     const onToggle = vi.fn();
@@ -113,5 +115,75 @@ describe("IntelDrawer", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Open map legend" }));
     expect(onOpenChange).toHaveBeenCalledWith(true);
+  });
+
+  it("switches between the legend and the active quest tab", () => {
+    const onOpenChange = vi.fn();
+    const onTabChange = vi.fn();
+    const props = {
+      definition: maps[0],
+      bundle,
+      loading: false,
+      error: null,
+      visible: new Set<PoiCategory>(),
+      visibleLootGroups: new Set<LootGroupId>(),
+      fix: null,
+      showQuestMarkers: false,
+      activeQuestCount: 0,
+      onOpenChange,
+      onTabChange,
+      onToggle: vi.fn(),
+      onToggleLootGroup: vi.fn(),
+      onToggleQuestMarkers: vi.fn(),
+      onHideAll: vi.fn(),
+      onSetVisible: vi.fn(),
+      onFocusPoi: vi.fn(),
+      extraTabs: [
+        {
+          id: "quests",
+          label: "Quests",
+          icon: "quests" as const,
+          kicker: "QUEST LOG",
+          title: "Active quests",
+          accessibleName: "active quests",
+          badge: 3,
+          content: <p>tracker body</p>,
+        },
+        {
+          id: "prices",
+          label: "Prices",
+          icon: "search" as const,
+          kicker: "MARKET",
+          title: "Item prices",
+          accessibleName: "item prices",
+          content: <p>prices body</p>,
+        },
+      ],
+    };
+    const { rerender } = render(<IntelDrawer {...props} open={false} tab="intel" />);
+
+    const questsTab = screen.getByRole("button", { name: "Open active quests" });
+    expect(questsTab).toHaveTextContent("3");
+    fireEvent.click(questsTab);
+    expect(onTabChange).toHaveBeenCalledWith("quests");
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+
+    rerender(<IntelDrawer {...props} open tab="quests" />);
+    expect(screen.getByText("tracker body")).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Find an extract or location")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open map legend" }));
+    expect(onTabChange).toHaveBeenLastCalledWith("intel");
+    fireEvent.click(screen.getByRole("button", { name: "Open item prices" }));
+    expect(onTabChange).toHaveBeenLastCalledWith("prices");
+
+    rerender(<IntelDrawer {...props} open tab="prices" />);
+    expect(screen.getByText("prices body")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Item prices" })).toBeInTheDocument();
+    rerender(<IntelDrawer {...props} open tab="quests" />);
+
+    onOpenChange.mockClear();
+    fireEvent.click(screen.getAllByRole("button", { name: "Close active quests" })[0]);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });
