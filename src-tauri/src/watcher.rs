@@ -518,9 +518,8 @@ fn automatic_logs_roots() -> Vec<PathBuf> {
     for install in launcher_install_locations() {
         add_install_log_roots(&mut roots, &install);
     }
-    for install in running_tarkov_install_locations() {
-        add_install_log_roots(&mut roots, &install);
-    }
+    // Install discovery deliberately avoids touching the game process (no process
+    // enumeration or handles); only on-disk Steam, launcher and registry metadata are used.
     roots.sort();
     roots.dedup();
     roots
@@ -574,79 +573,6 @@ fn launcher_install_locations() -> Vec<PathBuf> {
     locations.sort();
     locations.dedup();
     locations
-}
-
-#[cfg(windows)]
-fn running_tarkov_install_locations() -> Vec<PathBuf> {
-    use windows::core::PWSTR;
-    use windows::Win32::Foundation::CloseHandle;
-    use windows::Win32::System::Diagnostics::ToolHelp::{
-        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
-        TH32CS_SNAPPROCESS,
-    };
-    use windows::Win32::System::Threading::{
-        OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
-        PROCESS_QUERY_LIMITED_INFORMATION,
-    };
-
-    let Ok(process_snapshot) = (unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) }) else {
-        return Vec::new();
-    };
-    let mut entry = PROCESSENTRY32W {
-        dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
-        ..Default::default()
-    };
-    let mut locations = Vec::new();
-    let mut has_entry = unsafe { Process32FirstW(process_snapshot, &mut entry) }.is_ok();
-    while has_entry {
-        let length = entry
-            .szExeFile
-            .iter()
-            .position(|character| *character == 0)
-            .unwrap_or(entry.szExeFile.len());
-        let executable = String::from_utf16_lossy(&entry.szExeFile[..length]).to_ascii_lowercase();
-        if matches!(
-            executable.as_str(),
-            "escapefromtarkov.exe" | "escapefromtarkov_be.exe"
-        ) {
-            if let Ok(process) = unsafe {
-                OpenProcess(
-                    PROCESS_QUERY_LIMITED_INFORMATION,
-                    false,
-                    entry.th32ProcessID,
-                )
-            } {
-                let mut path = vec![0_u16; 32_768];
-                let mut size = path.len() as u32;
-                if unsafe {
-                    QueryFullProcessImageNameW(
-                        process,
-                        PROCESS_NAME_WIN32,
-                        PWSTR(path.as_mut_ptr()),
-                        &mut size,
-                    )
-                }
-                .is_ok()
-                {
-                    path.truncate(size as usize);
-                    if let Some(parent) = PathBuf::from(String::from_utf16_lossy(&path)).parent() {
-                        locations.push(parent.to_path_buf());
-                    }
-                }
-                let _ = unsafe { CloseHandle(process) };
-            }
-        }
-        has_entry = unsafe { Process32NextW(process_snapshot, &mut entry) }.is_ok();
-    }
-    let _ = unsafe { CloseHandle(process_snapshot) };
-    locations.sort();
-    locations.dedup();
-    locations
-}
-
-#[cfg(not(windows))]
-fn running_tarkov_install_locations() -> Vec<PathBuf> {
-    Vec::new()
 }
 
 #[cfg(windows)]

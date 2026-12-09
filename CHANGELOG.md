@@ -6,6 +6,12 @@ All notable changes to Raid Signal are recorded here. The format follows
 
 ## [Unreleased]
 
+### Security and privacy
+
+- Stop enumerating running processes to locate the Tarkov install. Log and
+  screenshot discovery now uses only on-disk Steam, launcher, and registry
+  metadata, and the unused Win32 process features were removed.
+
 ## [1.5.0] - 2026-12-08
 
 ### Added

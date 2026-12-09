@@ -36,10 +36,7 @@ windows = { version = "0.62", features = [
   "Graphics_Imaging",
   "Media_Ocr",
   "Storage",
-  "Storage_Streams",
-  "Win32_Foundation",
-  "Win32_System_Diagnostics_ToolHelp",
-  "Win32_System_Threading"
+  "Storage_Streams"
 ] }
 
 [dev-dependencies]
