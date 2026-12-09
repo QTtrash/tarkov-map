@@ -1,7 +1,7 @@
 import type { LootGroupId, PoiCategory } from "../types";
 
 export type UiIconName =
-  "target" | "pin" | "settings" | "info" | "layers" | "close" | "folder" | "search" | "center" | "quests";
+  "target" | "pin" | "settings" | "info" | "layers" | "close" | "folder" | "search" | "center" | "quests" | "prices";
 
 export function UiIcon({ name, size = 18 }: { name: UiIconName; size?: number }) {
   const paths: Record<UiIconName, React.ReactNode> = {
@@ -57,6 +57,12 @@ export function UiIcon({ name, size = 18 }: { name: UiIconName; size?: number })
       <>
         <path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6V3Z" />
         <path d="M6 3a2 2 0 0 0-2 2v1h2M9 8h7M9 12h7M9 16h4" />
+      </>
+    ),
+    prices: (
+      <>
+        <path d="M3 12V4h8l10 10-8 8L3 12Z" />
+        <circle cx="7.5" cy="8.5" r="1.5" />
       </>
     ),
   };

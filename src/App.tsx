@@ -3,6 +3,7 @@ import { IntelDrawer } from "./components/IntelDrawer";
 import { UiIcon } from "./components/Icons";
 import { MapView } from "./components/MapView";
 import { QuestPanel } from "./components/QuestPanel";
+import { PriceTracker } from "./components/PriceTracker";
 import { QuestTracker } from "./components/QuestTracker";
 import { ItemPrices, type ItemLookup } from "./components/ItemPrices";
 import { SharePanel } from "./components/SharePanel";
@@ -864,6 +865,15 @@ export function App() {
                     onOpenQuests={() => setShowQuests(true)}
                   />
                 ),
+              },
+              {
+                id: "prices",
+                label: "Prices",
+                icon: "prices",
+                kicker: "MARKET",
+                title: "Price search",
+                accessibleName: "price search",
+                content: <PriceTracker defaultMode={questMode === "pve" ? "pve" : "regular"} />,
               },
             ]}
           />

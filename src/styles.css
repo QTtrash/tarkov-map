@@ -2917,3 +2917,228 @@ a:focus-visible {
   color: var(--bone);
   background: var(--raised);
 }
+
+/* Online item prices tab. */
+.price-tracker {
+  padding-bottom: 6px;
+}
+.price-consent {
+  margin: 14px 12px;
+  padding: 12px;
+  border: 1px solid var(--rule);
+  background: #0d100e;
+}
+.price-consent strong {
+  color: var(--bone);
+  font-size: 12px;
+}
+.price-consent p {
+  margin: 6px 0 12px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+.price-consent button {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #667764;
+  color: var(--bone);
+  background: #1b2419;
+  font:
+    600 8px/1 "IBM Plex Mono",
+    monospace;
+  letter-spacing: 0.08em;
+}
+.price-consent button:hover {
+  background: #243022;
+}
+.price-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -4px 12px 8px;
+}
+.price-toolbar .segmented button {
+  height: 26px;
+  min-width: 40px;
+}
+.price-status {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--faint);
+  font:
+    400 7px/1.3 "IBM Plex Mono",
+    monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.price-toolbar .bare-icon {
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+}
+.price-tracker .error-box {
+  margin: 0 12px 8px;
+  font-size: 10px;
+}
+.price-results {
+  margin: 0 12px;
+  padding: 0;
+  border-top: 1px solid var(--rule-soft);
+  list-style: none;
+}
+.price-row {
+  border-bottom: 1px solid var(--rule-soft);
+}
+.price-row.expanded {
+  background: #0d100e;
+}
+.price-row-main {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px;
+  color: var(--bone);
+  background: transparent;
+  text-align: left;
+}
+.price-row-main:hover {
+  background: var(--raised);
+}
+.price-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rule-soft);
+  background: #0a0c0b;
+}
+.price-icon img {
+  max-width: 32px;
+  max-height: 32px;
+}
+.price-name {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.price-name strong {
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.price-name small,
+.price-value small {
+  color: var(--faint);
+  font:
+    400 7px/1.5 "IBM Plex Mono",
+    monospace;
+}
+.price-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.price-value b {
+  color: #e0c372;
+  font:
+    600 11px/1.2 "IBM Plex Mono",
+    monospace;
+}
+.price-details {
+  padding: 4px 6px 10px 46px;
+}
+.price-details dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  margin: 4px 0 8px;
+}
+.price-details dt {
+  color: var(--faint);
+  font:
+    400 7px/1.3 "IBM Plex Mono",
+    monospace;
+  text-transform: uppercase;
+}
+.price-details dd {
+  margin: 1px 0 0;
+  color: var(--bone);
+  font:
+    500 10px/1.3 "IBM Plex Mono",
+    monospace;
+}
+.price-details dd.up {
+  color: var(--pmc);
+}
+.price-details dd.down {
+  color: var(--danger);
+}
+.price-details h4 {
+  margin: 8px 0 4px;
+  color: var(--muted);
+  font:
+    500 7px/1 "IBM Plex Mono",
+    monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.price-traders {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.price-traders li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 0;
+  font-size: 10px;
+}
+.price-traders li span {
+  flex: 1;
+  color: var(--muted);
+}
+.price-traders li b {
+  color: var(--bone);
+  font:
+    500 10px/1.3 "IBM Plex Mono",
+    monospace;
+}
+.price-traders li small {
+  color: var(--faint);
+  font-size: 8px;
+}
+.price-note {
+  margin: 6px 0 0;
+  color: var(--faint);
+  font-size: 9px;
+  line-height: 1.4;
+}
+.price-link {
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--signal);
+  font:
+    500 8px/1 "IBM Plex Mono",
+    monospace;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+}
+.price-link:hover {
+  color: var(--bone);
+}
+.link-button {
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  background: transparent;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
