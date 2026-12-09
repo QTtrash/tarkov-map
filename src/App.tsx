@@ -873,7 +873,7 @@ export function App() {
                 kicker: "MARKET",
                 title: "Price search",
                 accessibleName: "price search",
-                content: <PriceTracker defaultMode={questMode === "pve" ? "pve" : "regular"} />,
+                content: <PriceTracker defaultMode={questMode} />,
               },
             ]}
           />

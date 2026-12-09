@@ -65,7 +65,7 @@ describe("price parsing", () => {
     const items = parsePriceResponse(response);
     expect(items.map((item) => item.shortName)).toEqual(["Cleaner", "LEDX", "Salewa"]);
     expect(items[0].sellFor.map((offer) => offer.vendorId)).toEqual(["flea-market", "therapist", "peacekeeper"]);
-    expect(items[2].iconLink).toBeNull();
+    expect(items[2]).not.toHaveProperty("iconLink");
   });
 
   it("rejects responses without an item list", () => {

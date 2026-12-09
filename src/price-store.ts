@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { marketFileLimits, readMarketJson } from "./market";
 import {
   PRICE_DATA_FILES,
   PRICE_DATA_URL,
@@ -38,6 +39,7 @@ function openDatabase(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === "undefined") return Promise.resolve(null);
   return new Promise((resolve) => {
     const request = indexedDB.open(DB_NAME, 1);
+    request.onblocked = () => resolve(null);
     request.onupgradeneeded = () => request.result.createObjectStore(STORE);
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => resolve(null);
@@ -50,10 +52,14 @@ async function readCachedSnapshot(mode: PriceGameMode): Promise<PriceSnapshot | 
   return new Promise((resolve) => {
     const request = db.transaction(STORE, "readonly").objectStore(STORE).get(mode);
     request.onsuccess = () => {
+      db.close();
       const snapshot = parsePriceSnapshot(request.result);
       resolve(snapshot?.gameMode === mode ? snapshot : null);
     };
-    request.onerror = () => resolve(null);
+    request.onerror = () => {
+      db.close();
+      resolve(null);
+    };
   });
 }
 
@@ -63,17 +69,27 @@ async function writeCachedSnapshot(snapshot: PriceSnapshot) {
   await new Promise<void>((resolve) => {
     const transaction = db.transaction(STORE, "readwrite");
     transaction.objectStore(STORE).put(snapshot, snapshot.gameMode);
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => resolve();
+    transaction.oncomplete =
+      transaction.onabort =
+      transaction.onerror =
+        () => {
+          db.close();
+          resolve();
+        };
   });
 }
 
-async function downloadExport(url: string, signal?: AbortSignal): Promise<unknown> {
+async function downloadExport(
+  mode: PriceGameMode,
+  file: (typeof PRICE_DATA_FILES)[number],
+  signal: AbortSignal,
+): Promise<unknown> {
   let response: Response;
   try {
     // "no-cache" revalidates with the ETag, so unchanged files cost a 304 instead of a download.
-    response = await fetch(url, {
+    response = await fetch(`${PRICE_DATA_URL}/${mode}/${file}`, {
       cache: "no-cache",
+      redirect: "error",
       headers: { Accept: "application/json" },
       referrerPolicy: "no-referrer",
       credentials: "omit",
@@ -88,12 +104,14 @@ async function downloadExport(url: string, signal?: AbortSignal): Promise<unknow
     });
   }
   if (!response.ok) throw new Error(`tarkov.dev is unavailable (HTTP ${response.status}).`);
-  return response.json();
+  return readMarketJson(response, marketFileLimits[file]);
 }
 
 export async function downloadPrices(mode: PriceGameMode, signal?: AbortSignal): Promise<PriceSnapshot> {
+  const deadline = AbortSignal.timeout(15_000);
+  const requestSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
   const [itemsFile, itemNames, traders, traderNames] = await Promise.all(
-    PRICE_DATA_FILES.map((file) => downloadExport(`${PRICE_DATA_URL}/${mode}/${file}`, signal)),
+    PRICE_DATA_FILES.map((file) => downloadExport(mode, file, requestSignal)),
   );
   const items = parsePriceResponse(priceResponseFromExports(itemsFile, itemNames, traders, traderNames));
   if (!items.length) throw new Error("tarkov.dev returned no items.");
@@ -122,6 +140,8 @@ export function usePriceData(mode: PriceGameMode, enabled: boolean): PriceDataSt
     if (!enabled) return;
     const controller = new AbortController();
     let disposed = false;
+    setError(null);
+    setLoading(false);
     let retry: number | undefined;
     const accept = (snapshot: PriceSnapshot) => {
       const next = { snapshot, index: buildPriceIndex(snapshot.items) };
@@ -135,7 +155,7 @@ export function usePriceData(mode: PriceGameMode, enabled: boolean): PriceDataSt
       let current = memory.get(mode) ?? null;
       setEntry(current);
       if (!current) {
-        const cached = await readCachedSnapshot(mode);
+        const cached = await readCachedSnapshot(mode).catch(() => null);
         if (disposed) return;
         if (cached) current = accept(cached);
       }
@@ -148,7 +168,7 @@ export function usePriceData(mode: PriceGameMode, enabled: boolean): PriceDataSt
         if (disposed) return;
         accept(fresh);
         setError(null);
-        void writeCachedSnapshot(fresh);
+        void writeCachedSnapshot(fresh).catch(() => undefined);
       } catch (reason) {
         if (!disposed && !controller.signal.aborted) {
           setError(reason instanceof Error ? reason.message : "Prices could not be downloaded.");

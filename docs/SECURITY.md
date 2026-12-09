@@ -14,8 +14,7 @@ game mode. Requests omit credentials and referrers. Response bodies are bounded,
 validated, and reduced to display fields before caching. Story progress and item
 searches stay local. Story writes require an exact bundled step and valid owner.
 The opt-in Prices tab uses the same catalog paths, validates every downloaded
-and cached item, and accepts icons and item links only under
-`https://assets.tarkov.dev/` and `https://tarkov.dev/item/` respectively.
+and cached item, and opens item links only under `https://tarkov.dev/item/`.
 
 ## Required properties
 

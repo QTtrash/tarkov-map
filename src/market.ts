@@ -105,7 +105,9 @@ export function searchMarket(items: MarketItem[], query: string) {
 
 const ttl = 15 * 60 * 1000;
 const memory = new Map<QuestGameMode, MarketSnapshot>();
-async function jsonBody(response: Response, limit: number): Promise<unknown> {
+export const marketFileLimits = { items: 40_000_000, items_en: 16_000_000, traders: 2_000_000, traders_en: 2_000_000 };
+
+export async function readMarketJson(response: Response, limit: number): Promise<unknown> {
   if (!response.ok || !response.body || Number(response.headers.get("content-length")) > limit)
     throw new Error("Market feed unavailable");
   const reader = response.body.getReader();
@@ -136,7 +138,7 @@ export async function loadMarket(mode: QuestGameMode): Promise<{ data: MarketSna
       try {
         const response = await cache?.match(key);
         if (response) {
-          const stored = snapshot.parse(await jsonBody(response, 12_000_000));
+          const stored = snapshot.parse(await readMarketJson(response, 12_000_000));
           if (stored.mode === mode && stored.fetched <= Date.now() && (!previous || stored.fetched > previous.fetched))
             previous = stored;
         }
@@ -149,21 +151,17 @@ export async function loadMarket(mode: QuestGameMode): Promise<{ data: MarketSna
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
-      const get = async (path: string, limit: number) =>
-        jsonBody(
+      const get = async (path: keyof typeof marketFileLimits) =>
+        readMarketJson(
           await fetch("https://json.tarkov.dev/" + mode + "/" + path, {
             credentials: "omit",
             referrerPolicy: "no-referrer",
             redirect: "error",
             signal: controller.signal,
           }),
-          limit,
+          marketFileLimits[path],
         );
-      const [items, names, traders] = await Promise.all([
-        get("items", 40_000_000),
-        get("items_en", 16_000_000),
-        get("traders", 2_000_000),
-      ]);
+      const [items, names, traders] = await Promise.all([get("items"), get("items_en"), get("traders")]);
       const data = normalizeMarket(mode, items, names, traders);
       memory.set(mode, data);
       await cache?.put(key, new Response(JSON.stringify(data))).catch(() => undefined);

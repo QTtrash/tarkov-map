@@ -2997,7 +2997,7 @@ a:focus-visible {
 .price-row-main {
   display: grid;
   width: 100%;
-  grid-template-columns: 34px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   padding: 6px 4px;
@@ -3007,18 +3007,6 @@ a:focus-visible {
 }
 .price-row-main:hover {
   background: var(--raised);
-}
-.price-icon {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--rule-soft);
-  background: #0a0c0b;
-}
-.price-icon img {
-  max-width: 32px;
-  max-height: 32px;
 }
 .price-name {
   display: flex;

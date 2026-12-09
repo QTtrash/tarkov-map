@@ -33,7 +33,7 @@ Opening Item prices can download the public market catalog for the selected game
 mode from json.tarkov.dev. The provider receives the connection IP, mode and
 request time. Searches and item selection run locally against a device cache.
 The Prices tab in the Intel rail is off until the user enables it there; it
-uses the same json.tarkov.dev files plus item icons from assets.tarkov.dev,
+uses public market files from json.tarkov.dev,
 refreshes every ten minutes only while open, and can be disabled from the tab.
 Other outbound features include Internet sharing and external links. LAN
 sharing uses the user's selected local network.

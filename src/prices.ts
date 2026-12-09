@@ -4,7 +4,8 @@ import { z } from "zod";
 // loads). Nothing here reads the game: prices are community-collected flea and trader values
 // downloaded on explicit user opt-in.
 
-export type PriceGameMode = "regular" | "pve";
+export const priceModes = ["regular", "pve", "pvp-season"] as const;
+export type PriceGameMode = (typeof priceModes)[number];
 
 export const PRICE_DATA_URL = "https://json.tarkov.dev";
 export const PRICE_DATA_FILES = ["items", "items_en", "traders", "traders_en"] as const;
@@ -31,7 +32,6 @@ export interface PriceItem {
   lastLowPrice: number | null;
   low24hPrice: number | null;
   changeLast48hPercent: number | null;
-  iconLink: string | null;
   link: string | null;
   updated: string | null;
   sellFor: PriceOffer[];
@@ -72,7 +72,9 @@ export function priceResponseFromExports(
   tradersFile: unknown,
   traderNamesFile: unknown,
 ) {
-  const items = z.object({ data: z.object({ items: record }) }).safeParse(itemsFile);
+  const items = z
+    .object({ data: z.object({ items: record, fleaMarket: z.object({ enabled: z.boolean() }) }) })
+    .safeParse(itemsFile);
   if (!items.success) throw new Error("tarkov.dev returned an unexpected price response");
   const strings = (file: unknown) => {
     const parsed = z.object({ data: z.record(z.string(), z.string()) }).safeParse(file);
@@ -95,7 +97,7 @@ export function priceResponseFromExports(
     if (!item.success) continue;
     const { name, shortName, types = [], lastLowPrice, sellToTrader = [] } = item.data;
     const sellFor: unknown[] = [];
-    if (lastLowPrice && lastLowPrice > 0 && !types.includes("noFlea")) {
+    if (items.data.data.fleaMarket.enabled && lastLowPrice && lastLowPrice > 0 && !types.includes("noFlea")) {
       sellFor.push({
         vendor: { name: "Flea Market", normalizedName: FLEA_VENDOR },
         price: lastLowPrice,
@@ -132,7 +134,6 @@ const rawItem = z.object({
   lastLowPrice: optionalPrice,
   low24hPrice: optionalPrice,
   changeLast48hPercent: z.number().finite().nullable().optional(),
-  iconLink: z.string().max(500).nullable().optional(),
   link: z.string().max(500).nullable().optional(),
   updated: z.string().max(64).nullable().optional(),
   sellFor: z
@@ -160,7 +161,6 @@ const storedItem = z.object({
   lastLowPrice: price.nullable(),
   low24hPrice: price.nullable(),
   changeLast48hPercent: z.number().finite().nullable(),
-  iconLink: z.string().max(500).nullable(),
   link: z.string().max(500).nullable(),
   updated: z.string().max(64).nullable(),
   sellFor: z
@@ -202,7 +202,6 @@ export function parsePriceResponse(payload: unknown): PriceItem[] {
       lastLowPrice: item.lastLowPrice ?? null,
       low24hPrice: item.low24hPrice ?? null,
       changeLast48hPercent: item.changeLast48hPercent ?? null,
-      iconLink: safeUrl(item.iconLink, "https://assets.tarkov.dev/"),
       link: safeUrl(item.link, "https://tarkov.dev/item/"),
       updated: item.updated ?? null,
       sellFor: (item.sellFor ?? [])
@@ -223,7 +222,7 @@ export function parsePriceResponse(payload: unknown): PriceItem[] {
 export function parsePriceSnapshot(value: unknown): PriceSnapshot | null {
   const parsed = z
     .object({
-      gameMode: z.enum(["regular", "pve"]),
+      gameMode: z.enum(priceModes),
       fetchedAt: z.number().int().positive(),
       items: z.array(z.unknown()).max(MAX_PRICE_ITEMS),
     })
@@ -236,7 +235,6 @@ export function parsePriceSnapshot(value: unknown): PriceSnapshot | null {
     if (!item.success) continue;
     items.push({
       ...item.data,
-      iconLink: safeUrl(item.data.iconLink, "https://assets.tarkov.dev/"),
       link: safeUrl(item.data.link, "https://tarkov.dev/item/"),
     });
   }

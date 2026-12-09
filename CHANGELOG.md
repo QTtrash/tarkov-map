@@ -10,7 +10,7 @@ All notable changes to Raid Signal are recorded here. The format follows
 
 - Add an opt-in Prices tab under Intel: search any item by name and see its
   flea-market (last low, 24 h average and low, 48 h change) and trader sell
-  prices for PvP or PvE, value per slot, and a link to tarkov.dev. It uses the
+  prices for regular PvP, seasonal PvP or PvE, value per slot, and a link to tarkov.dev. It uses the
   public json.tarkov.dev files, caches them locally, refreshes every ten
   minutes while open, retries automatically when offline, and searches entirely
   on the device.

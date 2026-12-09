@@ -9,11 +9,14 @@ import {
   formatAge,
   formatPrice,
   pricePerSlot,
+  priceModes,
   searchPrices,
   type PriceGameMode,
   type PriceItem,
 } from "../prices";
 import { UiIcon } from "./Icons";
+
+const modeLabel = { regular: "PvP", pve: "PvE", "pvp-season": "Seasonal" };
 
 interface PriceTrackerProps {
   defaultMode: PriceGameMode;
@@ -46,7 +49,7 @@ function PriceDetails({ item }: { item: PriceItem }) {
           </dd>
         </div>
       </dl>
-      {!flea && <p className="price-note">Not sellable on the flea market.</p>}
+      {!flea && <p className="price-note">No current flea offer.</p>}
       <h4>Sell to traders</h4>
       {traders.length ? (
         <ul className="price-traders">
@@ -91,11 +94,6 @@ function PriceRow({ item, expanded, onToggle }: { item: PriceItem; expanded: boo
   return (
     <li className={expanded ? "price-row expanded" : "price-row"}>
       <button className="price-row-main" onClick={onToggle} aria-expanded={expanded}>
-        <span className="price-icon" aria-hidden="true">
-          {item.iconLink && (
-            <img src={item.iconLink} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
-          )}
-        </span>
         <span className="price-name">
           <strong>{item.name}</strong>
           <small>
@@ -183,9 +181,9 @@ export function PriceTracker({ defaultMode }: PriceTrackerProps) {
 
       <div className="price-toolbar">
         <div className="segmented" role="group" aria-label="Price game mode">
-          {(["regular", "pve"] as const).map((value) => (
+          {priceModes.map((value) => (
             <button key={value} className={mode === value ? "active" : ""} onClick={() => setMode(value)}>
-              {value === "pve" ? "PVE" : "PVP"}
+              {modeLabel[value].toUpperCase()}
             </button>
           ))}
         </div>
@@ -233,7 +231,7 @@ export function PriceTracker({ defaultMode }: PriceTrackerProps) {
       )}
 
       <footer className="intel-note">
-        Prices from tarkov.dev · {mode === "pve" ? "PvE" : "PvP"} market · values change constantly.{" "}
+        Prices from tarkov.dev · {modeLabel[mode]} market · values change constantly.{" "}
         <button
           className="link-button"
           onClick={() => {
