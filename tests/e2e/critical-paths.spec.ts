@@ -64,18 +64,24 @@ test("public landing page exposes privacy and lazy scene controls", async ({ pag
   await page.goto("/signal.html");
   await expect(page.getByRole("heading", { name: /Your squad/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Built in public/ })).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "The compact overlay now carries the squad and the objective." }),
-  ).toBeVisible();
-  await expect(page.getByRole("link", { name: "@Reiss-Cashmore" })).toHaveAttribute(
+  await expect(page.getByRole("heading", { name: "Track active quests and check prices from the map." })).toBeVisible();
+  await expect(page.locator(".community-contributor").getByRole("link", { name: "@itsdekii" })).toHaveAttribute(
+    "href",
+    "https://github.com/itsdekii",
+  );
+  await expect(page.getByRole("link", { name: "VIEW PR #82 ↗" })).toHaveAttribute(
+    "href",
+    "https://github.com/QTtrash/tarkov-map/pull/82",
+  );
+  await expect(page.locator(".community-archive").getByRole("link", { name: "@Reiss-Cashmore" })).toHaveAttribute(
     "href",
     "https://github.com/Reiss-Cashmore",
   );
-  await expect(page.getByRole("link", { name: "VIEW PR #25 ↗" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "PR #25 ↗" })).toHaveAttribute(
     "href",
     "https://github.com/QTtrash/tarkov-map/pull/25",
   );
-  await expect(page.getByRole("link", { name: "VIEW PR #27 ↗" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "PR #27 ↗" })).toHaveAttribute(
     "href",
     "https://github.com/QTtrash/tarkov-map/pull/27",
   );
@@ -92,9 +98,9 @@ test("public landing page exposes privacy and lazy scene controls", async ({ pag
     "href",
     "https://github.com/QTtrash/tarkov-map/pull/12",
   );
-  await expect(page.getByRole("link", { name: "VIEW RELEASE WORKFLOW ↗" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "VIEW RELEASE PROCEDURE ↗" })).toHaveAttribute(
     "href",
-    "https://github.com/QTtrash/tarkov-map/actions/workflows/release.yml",
+    "https://github.com/QTtrash/tarkov-map/blob/main/docs/RELEASING.md",
   );
   await expect(page.getByRole("link", { name: "DOWNLOAD 1.4.0 FOR WINDOWS" }).first()).toHaveAttribute(
     "href",
@@ -111,15 +117,14 @@ test("public landing page keeps the community spotlight usable on mobile", async
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/release.json", (route) => route.abort());
   await page.goto("/signal.html#community");
-  await expect(
-    page.getByRole("heading", { name: "The compact overlay now carries the squad and the objective." }),
-  ).toBeVisible();
-  await expect(page.getByRole("link", { name: "@Reiss-Cashmore" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Track active quests and check prices from the map." })).toBeVisible();
+  await expect(page.locator(".community-contributor").getByRole("link", { name: "@itsdekii" })).toBeVisible();
+  await expect(page.locator(".community-archive").getByRole("link", { name: "@Reiss-Cashmore" })).toBeVisible();
   await expect(page.getByRole("link", { name: "@Carbneth" })).toBeVisible();
   await expect(page.getByRole("link", { name: "@TedCreator" })).toBeVisible();
   await expect(page.locator(".community-flow article")).toHaveCount(3);
   await expect(page.locator(".community-sync-board")).toBeVisible();
-  await expect(page.locator(".community-archive")).toHaveCount(2);
+  await expect(page.locator(".community-archive")).toHaveCount(3);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(
     true,
   );

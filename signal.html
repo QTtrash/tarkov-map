@@ -109,44 +109,55 @@
       <section class="community-section" id="community" aria-labelledby="community-title">
         <header class="community-heading">
           <div>
-            <p class="eyebrow">V1.4.0 / OVERLAY INTELLIGENCE</p>
-            <h2 id="community-title">The compact overlay now carries the squad and the objective.</h2>
+            <p class="eyebrow">V1.6.0 / DESKTOP INTEL</p>
+            <h2 id="community-title">Track active quests and check prices from the map.</h2>
           </div>
           <div class="community-intro">
-            <p>Raid Signal v1.4.0 brings live squad positions, active quest markers, and candidate find-item locations into the native overlay while keeping decrypted state inside the desktop process.</p>
+            <p>Open Intel on the desktop map to see your active quests or look up an item's flea and trader prices.</p>
             <div class="community-contributor">
               <span>COMMUNITY CONTRIBUTOR</span>
-              <strong><a href="https://github.com/Reiss-Cashmore" target="_blank" rel="noopener noreferrer">@Reiss-Cashmore</a></strong>
-              <p>Contributed a five-PR series covering candidate quest locations, quest and squad overlay bridges, missing SVG floor artwork, and persistent extract recognition. Start with <a href="https://github.com/QTtrash/tarkov-map/pull/25" target="_blank" rel="noopener noreferrer">PR #25</a> and <a href="https://github.com/QTtrash/tarkov-map/pull/27" target="_blank" rel="noopener noreferrer">PR #27</a>.</p>
+              <strong><a href="https://github.com/itsdekii" target="_blank" rel="noopener noreferrer">@itsdekii</a></strong>
+              <p>Added the Quests and Prices tabs, improved quest-log recognition, and updated how Raid Signal finds your Tarkov installation.</p>
             </div>
           </div>
         </header>
 
-        <div class="community-sync-board" role="img" aria-label="The main desktop validates local quest and decrypted squad snapshots before sending them through process-local events to the compact overlay; the relay still receives ciphertext only">
-          <header><span>PROCESS-LOCAL OVERLAY SIGNAL</span><b>QUESTS / SQUAD / EXTRACTS</b></header>
+        <div class="community-sync-board" role="img" aria-label="The Prices tab downloads a public catalog for your game mode, caches it on your device, and searches it locally.">
+          <header><span>PRICES TAB</span><b>ITEM LOOKUP</b></header>
           <div class="community-sync-board__grid">
-            <article><span>01 / MAIN WINDOW</span><strong>DERIVE LOCALLY</strong><code>QUEST MARKERS<br />SQUAD POSITIONS<br />EXTRACT PANEL</code><small>No second relay client</small></article>
+            <article><span>GAME MODE</span><strong>SELECT A CATALOG</strong><code>REGULAR PVP<br />SEASONAL PVP<br />PVE</code></article>
             <i aria-hidden="true">→</i>
-            <article><span>02 / BOUNDARY</span><strong>VALIDATE + BOUND</strong><code>MAP MATCH<br />PAYLOAD LIMITS<br />FINITE VALUES</code><small>Invalid events are dropped</small></article>
+            <article><span>ON YOUR DEVICE</span><strong>SEARCH BY NAME</strong><code>CACHED ITEM PRICES</code><small>Available offline after download</small></article>
             <i aria-hidden="true">→</i>
-            <article><span>03 / OVERLAY</span><strong>ONE LIVE PICTURE</strong><code>SQUAD ARROWS<br />QUEST TARGETS<br />KNOWN EXTRACTS</code><small>Process-local rendering</small></article>
+            <article><span>ITEM DETAILS</span><strong>COMPARE PRICES</strong><code>FLEA PRICES<br />TRADER OFFERS<br />VALUE PER SLOT</code></article>
           </div>
-          <footer><span>DESKTOP PROCESS ONLY</span><b>ROOM PROTOCOL V1 AND CIPHERTEXT-ONLY RELAY UNCHANGED</b></footer>
+          <footer><span>PRICE DATA FROM TARKOV.DEV</span><b>SEARCH TERMS STAY ON YOUR DEVICE</b></footer>
         </div>
 
-        <div class="community-flow" aria-label="Raid Signal v1.4.0 overlay improvements">
-          <article><span>01</span><strong>FIND THE ITEM</strong><p>Hollow markers show every known candidate location for active find-item objectives without stacking duplicate coordinates.</p></article>
-          <article><span>02</span><strong>KEEP THE SQUAD VISIBLE</strong><p>Fresh squad positions appear in the overlay and age out with the same local rules as the desktop map.</p></article>
-          <article><span>03</span><strong>KEEP THE SIGNAL</strong><p>Recognized extracts survive unrelated screenshots, while no-artwork elevation bands retain the base map.</p></article>
+        <div class="community-flow" aria-label="Quests tab features">
+          <article><span>QUESTS</span><strong>FIND THIS MAP'S QUESTS</strong><p>The Quests tab lists active quests for the profile you follow, with quests for the map you're viewing first.</p></article>
+          <article><span>OBJECTIVES</span><strong>SHOW ON MAP</strong><p>Select an objective with a known location to focus its marker on the map.</p></article>
+          <article><span>LOG SYNC</span><strong>CHECK TRACKING STATUS</strong><p>The sync indicator shows the state of log tracking. The list also follows manual quest updates.</p></article>
         </div>
 
         <footer class="community-footer">
-          <p>Quest-log import remains experimental. Manual quest tracking stays available, and raw Tarkov logs must never be posted publicly.</p>
-          <div>
-            <a href="https://github.com/QTtrash/tarkov-map/pull/25" target="_blank" rel="noopener noreferrer">VIEW PR #25 ↗</a>
-            <a href="https://github.com/QTtrash/tarkov-map/pull/27" target="_blank" rel="noopener noreferrer">VIEW PR #27 ↗</a>
-          </div>
+          <p>Quest-log import remains experimental. You can also update quests manually.</p>
+          <div><a href="https://github.com/QTtrash/tarkov-map/pull/82" target="_blank" rel="noopener noreferrer">VIEW PR #82 ↗</a></div>
         </footer>
+
+        <aside class="community-archive" aria-labelledby="community-archive-v1-4-title">
+          <img src="/images/raid-signal-overlay.webp" alt="Raid Signal compact map overlay" width="780" height="560" loading="lazy" />
+          <div class="community-archive__copy">
+            <span>V1.4.0 / COMMUNITY ARCHIVE</span>
+            <h3 id="community-archive-v1-4-title">Squad positions and quest markers joined the overlay.</h3>
+            <p><a href="https://github.com/Reiss-Cashmore" target="_blank" rel="noopener noreferrer">@Reiss-Cashmore</a> contributed a five-PR series covering quest and squad overlays, candidate item locations, missing floor artwork, and persistent extract recognition.</p>
+          </div>
+          <div class="community-archive__links">
+            <a href="https://github.com/QTtrash/tarkov-map/pull/25" target="_blank" rel="noopener noreferrer">PR #25 ↗</a>
+            <a href="https://github.com/QTtrash/tarkov-map/pull/27" target="_blank" rel="noopener noreferrer">PR #27 ↗</a>
+            <a href="https://github.com/QTtrash/tarkov-map/releases/tag/v1.4.0" target="_blank" rel="noopener noreferrer">V1.4.0 ↗</a>
+          </div>
+        </aside>
 
         <aside class="community-archive" aria-labelledby="community-archive-title">
           <img src="/images/raid-signal-v1-2-loot-filters.webp" alt="Raid Signal v1.2.0 loot-container filters on Customs" width="1440" height="900" loading="lazy" />
@@ -187,9 +198,9 @@
         </div>
         <div class="source-proof" aria-label="Open-source release evidence">
           <article><span>LICENSE</span><strong>Apache-2.0 code</strong><p>Map artwork and data remain under the terms in the asset ledger.</p><a href="https://github.com/QTtrash/tarkov-map/blob/main/ASSET_LICENSES.md">READ LICENSE BOUNDARY ↗</a></article>
-          <article><span>RELEASE</span><strong data-release-version>Latest release</strong><p data-release-published>Immutable installer, checksum, manifest, SBOM, and provenance.</p><a href="https://github.com/QTtrash/tarkov-map/releases" data-release-url>OPEN RELEASE ↗</a></article>
+          <article><span>RELEASE</span><strong data-release-version>Latest release</strong><p data-release-published>Installer, SHA-256 checksum, release manifest, and SPDX SBOM.</p><a href="https://github.com/QTtrash/tarkov-map/releases" data-release-url>OPEN RELEASE ↗</a></article>
           <article class="source-proof__hash"><span>SHA-256</span><code data-release-sha>Published with each GitHub release</code><a href="https://github.com/QTtrash/tarkov-map/releases" data-checksum-url>DOWNLOAD CHECKSUM ↗</a></article>
-          <article><span>RELEASE GATES</span><strong>CI + independent scans</strong><p>Each release is published only after project and browser tests, Defender, ClamAV, SPDX SBOM generation, and GitHub provenance.</p><a href="https://github.com/QTtrash/tarkov-map/actions/workflows/release.yml">VIEW RELEASE WORKFLOW ↗</a></article>
+          <article><span>RELEASE GATES</span><strong>Windows build and scans</strong><p>The release notes record the Windows build, test results, and scans by Microsoft Defender and ClamAV.</p><a href="https://github.com/QTtrash/tarkov-map/blob/main/docs/RELEASING.md">VIEW RELEASE PROCEDURE ↗</a></article>
         </div>
       </section>
 
