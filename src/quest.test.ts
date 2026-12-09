@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildActiveQuestObjectivePois, compareQuests, effectiveQuestStatus } from "./quest";
+import {
+  buildActiveQuestObjectivePois,
+  buildActiveQuestTracker,
+  compareQuests,
+  effectiveQuestStatus,
+  objectiveFocusPoi,
+} from "./quest";
 import type { QuestBundle, QuestDefinition, QuestProgress } from "./types";
 
 const quest = (id: string, requirements: string[] = [], level = 1): QuestDefinition => ({
@@ -143,5 +149,83 @@ describe("quest ordering", () => {
     expect(pois[0]).toMatchObject({ locationIndex: 0, locationCount: 3, position: { x: 14.6, y: 38.4, z: -4.7 } });
     expect(pois[2]).toMatchObject({ locationIndex: 2, locationCount: 3, position: { x: 25.1, y: 34.2, z: -10.3 } });
     expect(buildActiveQuestObjectivePois(bundle, "customs", progress)).toHaveLength(0);
+  });
+});
+
+describe("active quest tracker", () => {
+  const objective = (id: string, mapIds: string[], zoneMap?: string) => ({
+    id,
+    description: `Objective ${id}`,
+    type: "visit",
+    optional: false,
+    mapIds,
+    details: [],
+    zones: zoneMap ? [{ mapId: zoneMap, position: { x: 1, y: 0, z: 2 }, outline: [], top: null, bottom: null }] : [],
+    possibleLocations: [],
+  });
+  const bundle: QuestBundle = {
+    schemaVersion: 2,
+    generatedAt: "2026-01-01",
+    gameMode: "pve",
+    quests: [
+      {
+        ...quest("woods-job"),
+        name: "Woods job",
+        mapIds: ["woods"],
+        objectives: [objective("w1", ["woods"], "woods")],
+      },
+      {
+        ...quest("customs-job"),
+        name: "Customs job",
+        traderName: "Therapist",
+        objectives: [objective("c1", ["customs"], "customs"), objective("c2", [], undefined)],
+      },
+      { ...quest("finished"), objectives: [objective("f1", ["customs"], "customs")] },
+      { ...quest("not-started"), objectives: [objective("n1", ["customs"], "customs")] },
+    ],
+  };
+  const progress = new Map<string, QuestProgress>([
+    ["woods-job", { taskId: "woods-job", status: "active", updatedAt: 5, source: "logs" }],
+    ["customs-job", { taskId: "customs-job", status: "active", updatedAt: 9, source: "manual" }],
+    ["finished", { taskId: "finished", status: "completed", updatedAt: 3, source: "logs" }],
+  ]);
+
+  it("lists only explicitly active quests, viewed map first", () => {
+    const tracked = buildActiveQuestTracker(bundle, progress, "customs");
+    expect(tracked.map((entry) => entry.id)).toEqual(["customs-job", "woods-job"]);
+    expect(tracked[0]).toMatchObject({ onCurrentMap: true, source: "manual", traderName: "Therapist" });
+    expect(tracked[1]).toMatchObject({ onCurrentMap: false, source: "logs" });
+    expect(buildActiveQuestTracker(null, progress, "customs")).toEqual([]);
+  });
+
+  it("targets the viewed map when possible and otherwise the objective's own map", () => {
+    const [customs, woods] = buildActiveQuestTracker(bundle, progress, "customs");
+    expect(customs.objectives[0]).toMatchObject({ onCurrentMap: true, focusMapId: "customs" });
+    expect(customs.objectives[0].focusPoi).toMatchObject({ kind: "quest-objective", mapId: "customs" });
+    // Objectives without their own map ids inherit the quest's maps; no zone means no exact marker.
+    expect(customs.objectives[1]).toMatchObject({ onCurrentMap: true, focusMapId: "customs", focusPoi: null });
+    expect(woods.objectives[0]).toMatchObject({ onCurrentMap: false, focusMapId: "woods" });
+    expect(woods.objectives[0].focusPoi).toMatchObject({ mapId: "woods", taskId: "woods-job", objectiveId: "w1" });
+  });
+
+  it("falls back to the first candidate spawn for find-item objectives", () => {
+    const findItem = {
+      ...objective("i1", ["interchange"]),
+      possibleLocations: [
+        {
+          mapId: "interchange",
+          positions: [
+            { x: 7, y: 8, z: 9 },
+            { x: 1, y: 1, z: 1 },
+          ],
+        },
+      ],
+    };
+    expect(objectiveFocusPoi(quest("find"), findItem, "interchange")).toMatchObject({
+      kind: "quest-possible-location",
+      position: { x: 7, y: 8, z: 9 },
+      locationCount: 2,
+    });
+    expect(objectiveFocusPoi(quest("find"), findItem, "woods")).toBeNull();
   });
 });

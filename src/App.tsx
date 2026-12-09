@@ -3,6 +3,8 @@ import { IntelDrawer } from "./components/IntelDrawer";
 import { UiIcon } from "./components/Icons";
 import { MapView } from "./components/MapView";
 import { QuestPanel } from "./components/QuestPanel";
+import { PriceTracker } from "./components/PriceTracker";
+import { QuestTracker } from "./components/QuestTracker";
 import { ItemPrices, type ItemLookup } from "./components/ItemPrices";
 import { SharePanel } from "./components/SharePanel";
 import { SettingsDialog } from "./components/SettingsDialog";
@@ -43,6 +45,7 @@ import type {
   PoiCategory,
   QuestObjectivePoi,
   QuestGameMode,
+  QuestTrackerSnapshot,
   RaidExtractState,
   SquadPosition,
 } from "./types";
@@ -122,6 +125,8 @@ export function App() {
   const [questMode, setQuestMode] = useState<QuestGameMode>("regular");
   const focusHandled = useCallback(() => setFocusPoiId(null), []);
   const [activeQuestPois, setActiveQuestPois] = useState<QuestObjectivePoi[]>([]);
+  const [questTracker, setQuestTracker] = useState<QuestTrackerSnapshot | null>(null);
+  const [drawerTab, setDrawerTab] = useState("intel");
   const [focusedQuestPoi, setFocusedQuestPoi] = useState<QuestObjectivePoi | null>(null);
   const [customPins, setCustomPins] = useState<CustomPinPoi[]>(() =>
     readStoredJson("raid-signal-custom-pins", parseCustomPins, []),
@@ -841,6 +846,36 @@ export function App() {
             }}
             onSetVisible={setVisiblePoiCategories}
             onFocusPoi={focusPoi}
+            tab={drawerTab}
+            onTabChange={setDrawerTab}
+            extraTabs={[
+              {
+                id: "quests",
+                label: "Quests",
+                icon: "quests",
+                kicker: "QUEST LOG",
+                title: "Active quests",
+                accessibleName: "active quests",
+                badge: questTracker?.quests.length ?? 0,
+                content: (
+                  <QuestTracker
+                    mapId={definition.id}
+                    snapshot={questTracker}
+                    onFocusObjective={focusQuestObjective}
+                    onOpenQuests={() => setShowQuests(true)}
+                  />
+                ),
+              },
+              {
+                id: "prices",
+                label: "Prices",
+                icon: "prices",
+                kicker: "MARKET",
+                title: "Price search",
+                accessibleName: "price search",
+                content: <PriceTracker defaultMode={questMode} />,
+              },
+            ]}
           />
         </div>
       </section>
@@ -854,6 +889,7 @@ export function App() {
         onFocusObjective={focusQuestObjective}
         onActiveObjectivePoisChange={setActiveQuestPois}
         onCatalogModeChange={setQuestMode}
+        onTrackerChange={setQuestTracker}
         onEnableQuestMarkersOnce={() => {
           if (!settings.showQuestMarkers) updateSettings({ showQuestMarkers: true });
         }}

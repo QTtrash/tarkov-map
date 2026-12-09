@@ -6,6 +6,32 @@ All notable changes to Raid Signal are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Add an opt-in Prices tab under Intel: search any item by name and see its
+  flea-market (last low, 24 h average and low, 48 h change) and trader sell
+  prices for regular PvP, seasonal PvP or PvE, value per slot, and a link to tarkov.dev. It uses the
+  public json.tarkov.dev files, caches them locally, refreshes every ten
+  minutes while open, retries automatically when offline, and searches entirely
+  on the device.
+- Add a Quests tab under Intel on the desktop map with a compact active-quest
+  log: every active quest of the followed profile, quests for the viewed map
+  first, objectives that focus their map marker when clicked, and a live log
+  sync indicator. It refreshes with automatic log sync and manual status
+  changes, and stays local to the desktop.
+
+### Fixed
+
+- Fall back to the text fields when a quest notification's `templateId` does
+  not start with a task ID, and cover the 1.3.5 notification layout (including
+  an ignored flea-market message) with a regression test.
+
+### Security and privacy
+
+- Stop enumerating running processes to locate the Tarkov install. Log and
+  screenshot discovery now uses only on-disk Steam, launcher, and registry
+  metadata, and the unused Win32 process features were removed.
+
 ## [1.5.0] - 2026-12-08
 
 ### Added

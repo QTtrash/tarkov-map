@@ -476,10 +476,14 @@ fn message_task_id(message: &serde_json::Map<String, Value>) -> Option<String> {
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty())
     {
-        let id = template.split_ascii_whitespace().next()?;
-        return PROFILE_ID_ONLY
-            .is_match(id)
-            .then(|| id.to_ascii_lowercase());
+        // Current builds put the task ID first; anything else falls back to the text fields.
+        if let Some(id) = template
+            .split_ascii_whitespace()
+            .next()
+            .filter(|id| PROFILE_ID_ONLY.is_match(id))
+        {
+            return Some(id.to_ascii_lowercase());
+        }
     }
     [
         "text",
@@ -955,5 +959,91 @@ mod tests {
         let scan = scan_logs(root.path(), false).unwrap();
         assert!(scan.events.is_empty());
         assert_eq!(scan.malformed_records, 1);
+    }
+
+    #[test]
+    fn imports_current_template_id_format() {
+        let root = tempdir().unwrap();
+        let session = root.path().join("log_2026.11.29_14-16-14_1.3.5.1.48982");
+        std::fs::create_dir(&session).unwrap();
+        std::fs::write(
+            session.join("2026.11.29_14-16-14_1.3.5.1.48982 application_000.log"),
+            concat!(
+                "2026-11-29 14:16:44.870|1.3.5.1.48982|Info|application|Session mode: Pve\n",
+                "2026-11-29 14:18:08.459|1.3.5.1.48982|Info|application|PrepareSelectedProfileLocally ProfileId:0123456789abcdef01234567 AccountId:1234567\n",
+            ),
+        )
+        .unwrap();
+        let record = |time: &str, kind: i64, template: &str, id: &str| {
+            format!(
+                "2026-11-29 {time}|1.3.5.1.48982|Info|push-notifications|Got notification | ChatMessageReceived\n{{\n  \"type\": \"new_message\",\n  \"eventId\": \"event-{id}\",\n  \"dialogId\": \"dialog\",\n  \"message\": {{\n    \"_id\": \"message-{id}\",\n    \"uid\": \"trader\",\n    \"type\": {kind},\n    \"dt\": 1796048435,\n    \"text\": \"Localized quest text without identifiers\",\n    \"templateId\": \"{template}\",\n    \"maxStorageTime\": 0,\n    \"hasRewards\": false\n  }}\n}}\n2026-11-29 {time}|1.3.5.1.48982|Info|push-notifications|NotificationMessageProcessor.ProcessMessage | Received notification: Type: ChatMessageReceived, Time: 0, Duration: Default, ShowNotification: False\n"
+            )
+        };
+        let notifications = [
+            record(
+                "14:40:35.316",
+                10,
+                "abcdefabcdefabcdefabcdef description",
+                "1",
+            ),
+            record(
+                "14:41:00.000",
+                12,
+                "fedcbafedcbafedcbafedcba successMessageText 111111111111111111111111 0",
+                "2",
+            ),
+            record(
+                "14:42:00.000",
+                11,
+                "aaaaaaaaaaaaaaaaaaaaaaaa failMessageText",
+                "3",
+            ),
+            // Flea-market sale: same templateId shape, but not a quest message type.
+            record("14:43:00.000", 4, "5bdabfb886f7743e152e867e 0", "4"),
+        ]
+        .concat();
+        std::fs::write(
+            session.join("2026.11.29_14-16-14_1.3.5.1.48982 push-notifications_000.log"),
+            &notifications,
+        )
+        .unwrap();
+
+        let scan = scan_logs(root.path(), false).unwrap();
+        let mut found = scan
+            .events
+            .iter()
+            .map(|event| (event.task_id.as_str(), event.status.as_str()))
+            .collect::<Vec<_>>();
+        found.sort();
+        assert_eq!(
+            found,
+            vec![
+                ("aaaaaaaaaaaaaaaaaaaaaaaa", "failed"),
+                ("abcdefabcdefabcdefabcdef", "active"),
+                ("fedcbafedcbafedcbafedcba", "completed"),
+            ]
+        );
+        assert!(scan.events.iter().all(|event| event.game_mode == "pve"));
+        assert!(scan
+            .events
+            .iter()
+            .all(|event| event.profile_key == hash_text("0123456789abcdef01234567")));
+        assert_eq!(scan.malformed_records, 0);
+        assert_eq!(scan.unattributed_records, 0);
+        assert_eq!(scan.profiles.len(), 1);
+    }
+
+    #[test]
+    fn falls_back_to_text_when_template_has_no_task_id() {
+        let value = serde_json::json!({
+            "type": 12,
+            "templateId": "successMessageText",
+            "text": "Quest 0123456789abcdef01234567 done",
+        });
+        let message = value.as_object().unwrap();
+        assert_eq!(
+            message_task_id(message).as_deref(),
+            Some("0123456789abcdef01234567")
+        );
     }
 }
